@@ -1,0 +1,56 @@
+export type AuthResponse = {
+  success: boolean
+  message: string
+  userId?: number
+  username?: string
+  email?: string
+}
+
+function getApiBase() {
+  const base = import.meta.env.VITE_API_BASE as string | undefined
+  return (base && base.trim()) || 'http://localhost:8080'
+}
+
+export async function postJson<TResponse>(path: string, body: unknown): Promise<TResponse> {
+  const res = await fetch(`${getApiBase()}${path}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  })
+
+  const contentType = res.headers.get('content-type') || ''
+  const isJson = contentType.includes('application/json')
+  const payload = isJson ? await res.json().catch(() => null) : await res.text().catch(() => '')
+
+  if (!res.ok) {
+    const message =
+      (payload && typeof payload === 'object' && 'message' in payload && String((payload as any).message)) ||
+      (typeof payload === 'string' && payload) ||
+      `Request failed (${res.status})`
+    throw new Error(message)
+  }
+
+  return payload as TResponse
+}
+
+const AUTH_STORAGE_KEY = 'campus_auth'
+
+export function saveAuth(auth: AuthResponse) {
+  localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(auth))
+}
+
+export function loadAuth(): AuthResponse | null {
+  try {
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY)
+    if (!raw) return null
+    return JSON.parse(raw) as AuthResponse
+  } catch {
+    return null
+  }
+}
+
+export function clearAuth() {
+  localStorage.removeItem(AUTH_STORAGE_KEY)
+}

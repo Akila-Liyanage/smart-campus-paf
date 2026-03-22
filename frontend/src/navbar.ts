@@ -20,8 +20,11 @@ export function createNavbar() {
             </nav>
 
             <div class="flex items-center gap-3">
-              <a href="#cta" class="hidden sm:inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white hover:bg-slate-800 transition-colors">
-                Sign in
+              <a href="#login" class="hidden sm:inline-flex items-center justify-center rounded-xl px-4 py-2 text-sm font-bold text-slate-800 hover:bg-white/60 transition-colors ring-soft">
+                Login
+              </a>
+              <a href="#register" class="hidden sm:inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white hover:bg-slate-800 transition-colors">
+                Register
               </a>
 
               <button
@@ -45,7 +48,10 @@ export function createNavbar() {
               <a class="rounded-xl px-3 py-2 hover:bg-white/60" href="#how">How it works</a>
               <a class="rounded-xl px-3 py-2 hover:bg-white/60" href="#cta">Get started</a>
               <a class="rounded-xl px-3 py-2 hover:bg-white/60" href="#contact">Contact</a>
-              <a class="rounded-xl px-3 py-2 bg-slate-900 text-white font-bold text-center" href="#cta">Sign in</a>
+              <div class="grid grid-cols-2 gap-2 pt-2">
+                <a class="rounded-xl px-3 py-2 bg-white/70 border border-white/50 text-slate-800 font-bold text-center" href="#login">Login</a>
+                <a class="rounded-xl px-3 py-2 bg-slate-900 text-white font-bold text-center" href="#register">Register</a>
+              </div>
             </div>
           </div>
         </div>

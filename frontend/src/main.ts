@@ -8,6 +8,7 @@ import { createDashboardPage } from './dashboard'
 import { createResourcesPage } from './resources'
 import { createBookingsPage } from './bookings'
 import { createTicketsPage } from './tickets'
+import { createAdminDashboardPage } from './admin'
 
 const app = (() => {
   const el = document.querySelector<HTMLDivElement>('#app')
@@ -15,7 +16,15 @@ const app = (() => {
   return el
 })()
 
-type Route = 'home' | 'login' | 'register' | 'dashboard' | 'resources' | 'bookings' | 'tickets'
+type Route =
+  | 'home'
+  | 'login'
+  | 'register'
+  | 'dashboard'
+  | 'resources'
+  | 'bookings'
+  | 'tickets'
+  | 'admin'
 
 function getHashValue() {
   return (window.location.hash || '').replace('#', '').trim().toLowerCase()
@@ -29,6 +38,7 @@ function getRouteFromHash(): Route {
   if (raw === 'resources') return 'resources'
   if (raw === 'bookings') return 'bookings'
   if (raw === 'tickets') return 'tickets'
+  if (raw === 'admin' || raw === 'admin-dashboard') return 'admin'
   return 'home'
 }
 
@@ -39,6 +49,7 @@ function getPageHtml(route: Route) {
   if (route === 'resources') return createResourcesPage()
   if (route === 'bookings') return createBookingsPage()
   if (route === 'tickets') return createTicketsPage()
+  if (route === 'admin') return createAdminDashboardPage()
   return createHomePage()
 }
 

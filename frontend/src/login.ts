@@ -99,8 +99,26 @@ export function initLoginPage() {
   const errorEl = document.getElementById('login-error')
   const successEl = document.getElementById('login-success')
   const submitBtn = document.getElementById('login-submit') as HTMLButtonElement | null
+  const usernameOrEmailInput = document.getElementById('usernameOrEmail') as HTMLInputElement | null
 
   if (!form || !errorEl || !successEl || !submitBtn) return
+
+  // If user just registered, prefill login and show a hint.
+  try {
+    const raw = sessionStorage.getItem('campus_post_register')
+    if (raw) {
+      sessionStorage.removeItem('campus_post_register')
+      const parsed = JSON.parse(raw) as { usernameOrEmail?: string; message?: string }
+      if (usernameOrEmailInput && parsed.usernameOrEmail) {
+        usernameOrEmailInput.value = String(parsed.usernameOrEmail)
+      }
+      const msg = (parsed.message && String(parsed.message)) || 'Account created. Please login.'
+      successEl.textContent = msg
+      successEl.classList.remove('hidden')
+    }
+  } catch {
+    // ignore
+  }
 
   const showError = (message: string) => {
     successEl.classList.add('hidden')

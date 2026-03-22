@@ -1,4 +1,4 @@
-import { postJson, saveAuth, type AuthResponse } from './api'
+import { postJson, type AuthResponse } from './api'
 
 export function createRegisterPage() {
   return `
@@ -124,10 +124,22 @@ export function initRegisterPage() {
 
     try {
       const auth = await postJson<AuthResponse>('/register', { username, email, password })
-      saveAuth(auth)
       showSuccess(auth.message || 'Registered successfully')
       setTimeout(() => {
-        window.location.hash = '#home'
+        // Registration should not automatically log the user in.
+        // Redirect to login and prefill username/email once.
+        try {
+          sessionStorage.setItem(
+            'campus_post_register',
+            JSON.stringify({
+              usernameOrEmail: email || username,
+              message: auth.message || 'Account created. Please login.',
+            })
+          )
+        } catch {
+          // ignore storage errors
+        }
+        window.location.hash = '#login'
       }, 700)
     } catch (err) {
       showError(err instanceof Error ? err.message : 'Registration failed')

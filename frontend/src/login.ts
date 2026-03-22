@@ -3,35 +3,57 @@ import { postJson, saveAuth, type AuthResponse } from './api'
 export function createLoginPage() {
   return `
     <main class="pt-24">
-      <section class="py-16 sm:py-20">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div class="mx-auto max-w-xl">
-            <div class="inline-flex items-center gap-2 rounded-full bg-slate-900 px-3 py-1 text-xs font-black uppercase tracking-widest text-white">Login</div>
-            <h1 class="mt-5 text-3xl sm:text-4xl font-black tracking-tight text-slate-900">Welcome back</h1>
-            <p class="mt-3 text-slate-600">Sign in with your username or email.</p>
+      <section class="relative overflow-hidden py-14 sm:py-20">
+        <div class="absolute inset-0 bg-dot-grid"></div>
+        <div class="absolute -top-24 -left-24 h-72 w-72 sm:h-96 sm:w-96 rounded-full bg-indigo-200/55 blur-3xl animate-float"></div>
+        <div class="absolute -bottom-32 -right-24 h-80 w-80 sm:h-[28rem] sm:w-[28rem] rounded-full bg-sky-200/45 blur-3xl animate-float-slow"></div>
 
-            <div class="mt-10 rounded-[2rem] glass shadow-soft overflow-hidden">
-              <div class="p-6 sm:p-8">
-                <form id="login-form" class="grid gap-4">
+        <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div class="mx-auto max-w-5xl grid gap-8 lg:grid-cols-2 items-stretch">
+            <div class="rounded-[2.5rem] bg-slate-900 text-white overflow-hidden shadow-soft">
+              <div class="relative p-10 sm:p-12 h-full">
+                <div class="absolute inset-0 opacity-40 bg-gradient-to-r from-indigo-600 via-sky-600 to-cyan-500 bg-[length:200%_100%] animate-shimmer"></div>
+                <div class="relative">
+                  <div class="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/10 px-3 py-1 text-xs font-black uppercase tracking-widest">Campus Student Helper</div>
+                  <h1 class="mt-6 text-3xl sm:text-4xl font-black tracking-tight">Welcome back</h1>
+                  <p class="mt-4 text-white/80 leading-relaxed">
+                    Sign in to access your timetable, notices, and saved campus tools.
+                  </p>
+
+                  <div class="mt-8 grid gap-3 text-sm text-white/85">
+                    ${bullet('One dashboard for daily campus life')}
+                    ${bullet('Fast access to announcements and deadlines')}
+                    ${bullet('Mobile-first, clean and focused UI')}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-[2.5rem] glass shadow-soft overflow-hidden">
+              <div class="p-8 sm:p-10">
+                <div class="inline-flex items-center gap-2 rounded-full bg-indigo-600 px-3 py-1 text-xs font-black uppercase tracking-widest text-white">Login</div>
+                <div class="mt-2 text-sm text-slate-300">Use your username or email</div>
+
+                <form id="login-form" class="mt-8 grid gap-4">
                   <div class="grid gap-2">
-                    <label for="usernameOrEmail" class="text-sm font-bold text-slate-700">Username or Email</label>
+                    <label for="usernameOrEmail" class="text-sm font-bold text-slate-200">Username or Email</label>
                     <input
                       id="usernameOrEmail"
                       name="usernameOrEmail"
                       required
-                      class="w-full rounded-xl bg-white/70 border border-white/50 px-4 py-3 text-sm outline-none placeholder:text-slate-500"
+                      class="input"
                       placeholder="e.g., madhawa or madhawa@email.com"
                     />
                   </div>
 
                   <div class="grid gap-2">
-                    <label for="password" class="text-sm font-bold text-slate-700">Password</label>
+                    <label for="password" class="text-sm font-bold text-slate-200">Password</label>
                     <input
                       id="password"
                       name="password"
                       type="password"
                       required
-                      class="w-full rounded-xl bg-white/70 border border-white/50 px-4 py-3 text-sm outline-none placeholder:text-slate-500"
+                      class="input"
                       placeholder="Your password"
                     />
                   </div>
@@ -39,29 +61,36 @@ export function createLoginPage() {
                   <div id="login-error" class="hidden rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800"></div>
                   <div id="login-success" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800"></div>
 
-                  <button
-                    id="login-submit"
-                    class="mt-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-black text-white hover:bg-slate-800 transition-colors"
-                    type="submit"
-                  >
-                    Login
-                  </button>
+                  <button id="login-submit" class="btn btn-primary w-full mt-2" type="submit">Login</button>
 
                   <div class="text-sm text-slate-600">
                     Don’t have an account?
-                    <a class="font-black text-blue-700 hover:text-blue-800" href="#register">Register</a>
+                    <a class="font-black text-indigo-300 hover:text-indigo-200" href="#register">Register</a>
+                  </div>
+
+                  <div class="pt-2 text-xs text-slate-400">
+                    API default: <span class="font-semibold">http://localhost:8080</span> (override with <span class="font-semibold">VITE_API_BASE</span>)
                   </div>
                 </form>
               </div>
-            </div>
-
-            <div class="mt-6 text-xs text-slate-500">
-              API default: <span class="font-semibold">http://localhost:8080</span> (override with <span class="font-semibold">VITE_API_BASE</span>)
             </div>
           </div>
         </div>
       </section>
     </main>
+  `
+}
+
+function bullet(text: string) {
+  return `
+    <div class="flex items-start gap-3">
+      <span class="mt-1 inline-flex h-5 w-5 items-center justify-center rounded-lg bg-white/10 border border-white/10">
+        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+        </svg>
+      </span>
+      <div class="leading-relaxed">${text}</div>
+    </div>
   `
 }
 

@@ -54,4 +54,5 @@ function render() {
 }
 
 window.addEventListener('hashchange', render)
+window.addEventListener('auth:changed', render)
 render()

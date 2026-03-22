@@ -1,4 +1,10 @@
+import { clearAuth, loadAuth } from './api'
+
 export function createNavbar() {
+  const auth = loadAuth()
+  const isAuthed = Boolean(auth && auth.success)
+  const displayName = (auth?.username || auth?.email || 'Student').trim()
+
   return `
     <header class="fixed top-0 inset-x-0 z-50">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -19,13 +25,23 @@ export function createNavbar() {
               <a class="hover:text-white transition-colors" href="#contact">Contact</a>
             </nav>
 
-            <div class="flex items-center gap-3">
-              <a href="#login" class="hidden sm:inline-flex btn btn-outline">
-                Login
-              </a>
-              <a href="#register" class="hidden sm:inline-flex btn btn-primary">
-                Register
-              </a>
+            <div class="flex items-center gap-2 sm:gap-3">
+              ${
+                isAuthed
+                  ? `
+                    <span class="hidden sm:inline-flex items-center gap-2 rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-xs sm:text-sm font-bold text-slate-200">
+                      <span class="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-600 text-white text-xs font-black">${escapeHtml(
+                        displayName.charAt(0).toUpperCase()
+                      )}</span>
+                      <span class="max-w-[12rem] truncate">${escapeHtml(displayName)}</span>
+                    </span>
+                    <a id="nav-logout" href="#home" class="btn btn-outline px-3 py-2 text-xs sm:px-4 sm:py-2.5 sm:text-sm">Logout</a>
+                  `
+                  : `
+                    <a href="#login" class="btn btn-outline px-3 py-2 text-xs sm:px-4 sm:py-2.5 sm:text-sm">Login</a>
+                    <a href="#register" class="btn btn-primary px-3 py-2 text-xs sm:px-4 sm:py-2.5 sm:text-sm">Register</a>
+                  `
+              }
 
               <button
                 id="nav-toggle"
@@ -48,10 +64,23 @@ export function createNavbar() {
               <a class="rounded-xl px-3 py-2 hover:bg-white/10" href="#how">How it works</a>
               <a class="rounded-xl px-3 py-2 hover:bg-white/10" href="#cta">Get started</a>
               <a class="rounded-xl px-3 py-2 hover:bg-white/10" href="#contact">Contact</a>
-              <div class="grid grid-cols-2 gap-2 pt-2">
-                <a class="btn btn-outline" href="#login">Login</a>
-                <a class="btn btn-primary" href="#register">Register</a>
-              </div>
+              ${
+                isAuthed
+                  ? `
+                    <div class="pt-2 grid gap-2">
+                      <div class="rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-sm text-slate-200 font-bold">
+                        Signed in as <span class="font-black text-white">${escapeHtml(displayName)}</span>
+                      </div>
+                      <a id="nav-logout-mobile" class="btn btn-outline" href="#home">Logout</a>
+                    </div>
+                  `
+                  : `
+                    <div class="grid grid-cols-2 gap-2 pt-2">
+                      <a class="btn btn-outline" href="#login">Login</a>
+                      <a class="btn btn-primary" href="#register">Register</a>
+                    </div>
+                  `
+              }
             </div>
           </div>
         </div>
@@ -60,9 +89,32 @@ export function createNavbar() {
   `
 }
 
+function escapeHtml(value: string) {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+}
+
 export function initNavbar() {
   const toggle = document.getElementById('nav-toggle')
   const menu = document.getElementById('nav-menu')
+
+  const wireLogout = (id: string) => {
+    const el = document.getElementById(id)
+    if (!el) return
+    el.addEventListener('click', (e) => {
+      e.preventDefault()
+      clearAuth()
+      window.dispatchEvent(new Event('auth:changed'))
+      window.location.hash = '#home'
+    })
+  }
+
+  wireLogout('nav-logout')
+  wireLogout('nav-logout-mobile')
 
   if (!toggle || !menu) return
 

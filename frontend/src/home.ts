@@ -86,7 +86,7 @@ export function createHomePage() {
               <div class="relative">
                 <div class="absolute -inset-3 rounded-[2.5rem] bg-gradient-to-br from-indigo-600/14 via-sky-600/10 to-emerald-600/10 blur-2xl"></div>
                 <div class="relative rounded-[2.5rem] glass shadow-soft overflow-hidden">
-                  <div class="px-6 py-5 border-b border-white/50 flex items-center justify-between">
+                  <div class="px-6 py-5 border-b border-white/10 flex items-center justify-between">
                     <div class="flex items-center gap-3">
                       <div class="h-10 w-10 rounded-2xl bg-gradient-to-br from-indigo-600 via-sky-600 to-cyan-500"></div>
                       <div>

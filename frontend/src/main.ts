@@ -4,6 +4,10 @@ import { createHomePage } from './home'
 import { createFooter } from './footer'
 import { createLoginPage, initLoginPage } from './login'
 import { createRegisterPage, initRegisterPage } from './register'
+import { createDashboardPage } from './dashboard'
+import { createResourcesPage } from './resources'
+import { createBookingsPage } from './bookings'
+import { createTicketsPage } from './tickets'
 
 const app = (() => {
   const el = document.querySelector<HTMLDivElement>('#app')
@@ -11,7 +15,7 @@ const app = (() => {
   return el
 })()
 
-type Route = 'home' | 'login' | 'register'
+type Route = 'home' | 'login' | 'register' | 'dashboard' | 'resources' | 'bookings' | 'tickets'
 
 function getHashValue() {
   return (window.location.hash || '').replace('#', '').trim().toLowerCase()
@@ -21,12 +25,20 @@ function getRouteFromHash(): Route {
   const raw = getHashValue()
   if (raw === 'login') return 'login'
   if (raw === 'register') return 'register'
+  if (raw === 'dashboard') return 'dashboard'
+  if (raw === 'resources') return 'resources'
+  if (raw === 'bookings') return 'bookings'
+  if (raw === 'tickets') return 'tickets'
   return 'home'
 }
 
 function getPageHtml(route: Route) {
   if (route === 'login') return createLoginPage()
   if (route === 'register') return createRegisterPage()
+  if (route === 'dashboard') return createDashboardPage()
+  if (route === 'resources') return createResourcesPage()
+  if (route === 'bookings') return createBookingsPage()
+  if (route === 'tickets') return createTicketsPage()
   return createHomePage()
 }
 

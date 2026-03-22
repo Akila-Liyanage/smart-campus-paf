@@ -1,4 +1,5 @@
 import { postJson, saveAuth, type AuthResponse } from './api'
+import { isAdminUser } from './admin'
 
 export function createLoginPage() {
   return `
@@ -154,7 +155,11 @@ export function initLoginPage() {
       saveAuth(auth)
       showSuccess(auth.message || 'Login successful')
       setTimeout(() => {
-        window.location.hash = '#home'
+        if (isAdminUser(auth, usernameOrEmail)) {
+          window.location.hash = '#admin'
+        } else {
+          window.location.hash = '#home'
+        }
       }, 600)
     } catch (err) {
       showError(err instanceof Error ? err.message : 'Login failed')

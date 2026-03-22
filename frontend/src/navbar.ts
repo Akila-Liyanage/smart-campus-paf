@@ -19,10 +19,10 @@ export function createNavbar() {
             </a>
 
             <nav class="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-200">
-              <a class="hover:text-white transition-colors" href="#features">Features</a>
-              <a class="hover:text-white transition-colors" href="#how">How it works</a>
-              <a class="hover:text-white transition-colors" href="#cta">Get started</a>
-              <a class="hover:text-white transition-colors" href="#contact">Contact</a>
+              <a class="hover:text-white transition-colors" href="#dashboard">Dashboard</a>
+              <a class="hover:text-white transition-colors" href="#resources">Resources</a>
+              <a class="hover:text-white transition-colors" href="#bookings">My Bookings</a>
+              <a class="hover:text-white transition-colors" href="#tickets">Tickets</a>
             </nav>
 
             <div class="flex items-center gap-2 sm:gap-3">
@@ -60,10 +60,10 @@ export function createNavbar() {
 
           <div id="nav-menu" class="md:hidden hidden border-t border-white/10 px-4 py-3 sm:px-6">
             <div class="grid gap-2 text-sm font-semibold text-slate-200">
-              <a class="rounded-xl px-3 py-2 hover:bg-white/10" href="#features">Features</a>
-              <a class="rounded-xl px-3 py-2 hover:bg-white/10" href="#how">How it works</a>
-              <a class="rounded-xl px-3 py-2 hover:bg-white/10" href="#cta">Get started</a>
-              <a class="rounded-xl px-3 py-2 hover:bg-white/10" href="#contact">Contact</a>
+              <a class="rounded-xl px-3 py-2 hover:bg-white/10" href="#dashboard">Dashboard</a>
+              <a class="rounded-xl px-3 py-2 hover:bg-white/10" href="#resources">Resources</a>
+              <a class="rounded-xl px-3 py-2 hover:bg-white/10" href="#bookings">My Bookings</a>
+              <a class="rounded-xl px-3 py-2 hover:bg-white/10" href="#tickets">Tickets</a>
               ${
                 isAuthed
                   ? `

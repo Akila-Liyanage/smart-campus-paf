@@ -11,13 +11,13 @@ function getApiBase() {
   return (base && base.trim()) || 'http://localhost:8080'
 }
 
-export async function postJson<TResponse>(path: string, body: unknown): Promise<TResponse> {
+async function requestJson<TResponse>(method: string, path: string, body?: unknown): Promise<TResponse> {
   const res = await fetch(`${getApiBase()}${path}`, {
-    method: 'POST',
+    method,
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify(body),
+    body: body === undefined ? undefined : JSON.stringify(body),
   })
 
   const contentType = res.headers.get('content-type') || ''
@@ -33,6 +33,26 @@ export async function postJson<TResponse>(path: string, body: unknown): Promise<
   }
 
   return payload as TResponse
+}
+
+export async function getJson<TResponse>(path: string): Promise<TResponse> {
+  return requestJson<TResponse>('GET', path)
+}
+
+export async function postJson<TResponse>(path: string, body: unknown): Promise<TResponse> {
+  return requestJson<TResponse>('POST', path, body)
+}
+
+export async function putJson<TResponse>(path: string, body: unknown): Promise<TResponse> {
+  return requestJson<TResponse>('PUT', path, body)
+}
+
+export async function patchJson<TResponse>(path: string, body: unknown): Promise<TResponse> {
+  return requestJson<TResponse>('PATCH', path, body)
+}
+
+export async function deleteJson<TResponse>(path: string): Promise<TResponse> {
+  return requestJson<TResponse>('DELETE', path)
 }
 
 const AUTH_STORAGE_KEY = 'campus_auth'

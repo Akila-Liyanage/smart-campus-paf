@@ -5,7 +5,7 @@ import { createFooter } from './footer'
 import { createLoginPage, initLoginPage } from './login'
 import { createRegisterPage, initRegisterPage } from './register'
 import { createDashboardPage } from './dashboard'
-import { createResourcesPage } from './resources'
+import { createResourcesPage, initResourcesPage } from './resources'
 import { createBookingsPage } from './bookings'
 import { createTicketsPage } from './tickets'
 import { createAdminDashboardPage } from './admin'
@@ -56,6 +56,7 @@ function getPageHtml(route: Route) {
 function initPage(route: Route) {
   if (route === 'login') initLoginPage()
   if (route === 'register') initRegisterPage()
+  if (route === 'resources') initResourcesPage()
 }
 
 function render() {

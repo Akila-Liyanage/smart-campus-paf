@@ -1,16 +1,120 @@
+import { getJson, loadAuth, patchJson, postJson } from './api'
+import { isAdminUser } from './admin'
+
+type BookingStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
+
+type ResourceResponse = {
+  id: number
+  name: string
+  type: string
+  capacity: number | null
+  location: string
+  status: 'ACTIVE' | 'OUT_OF_SERVICE'
+}
+
+type BookingResponse = {
+  id: number
+  resourceId: number
+  resourceName: string
+  resourceLocation: string
+  userId: number
+  username: string
+  userEmail: string
+  date: string
+  startTime: string
+  endTime: string
+  purpose: string | null
+  expectedAttendees: number | null
+  status: BookingStatus
+  decisionReason: string | null
+}
+
 export function createBookingsPage() {
   return `
     <main class="pt-24">
       <section class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
         <div class="glass shadow-soft rounded-3xl p-8 sm:p-10">
-          <div class="inline-flex items-center gap-2 rounded-full bg-indigo-600 px-3 py-1 text-xs font-black uppercase tracking-widest text-white">My Bookings</div>
-          <h1 class="mt-5 text-3xl sm:text-4xl font-black tracking-tight text-white">Your bookings</h1>
-          <p class="mt-3 text-slate-300 leading-relaxed max-w-2xl">
-            View your upcoming bookings and booking history.
+          <div class="inline-flex items-center gap-2 rounded-full bg-indigo-600 px-3 py-1 text-xs font-black uppercase tracking-widest text-white">Bookings</div>
+          <h1 class="mt-5 text-3xl sm:text-4xl font-black tracking-tight text-white">Booking management</h1>
+          <p class="mt-3 text-slate-300 leading-relaxed max-w-3xl">
+            Request bookings for facilities and equipment. Bookings follow workflow: PENDING → APPROVED/REJECTED. Approved bookings can be CANCELLED.
           </p>
 
-          <div class="mt-8 grid gap-4">
-            ${row('No bookings yet', 'When you book a resource, it will appear here.')}
+          <div id="bookings-auth-warning" class="hidden mt-8 rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-900"></div>
+
+          <div class="mt-10 grid gap-6 lg:grid-cols-5">
+            <div class="lg:col-span-2">
+              <div class="card p-6 ring-soft">
+                <div class="text-sm font-black text-white">Request a booking</div>
+                <div class="mt-1 text-sm text-slate-300">Choose a resource, date, and time range.</div>
+
+                <form id="booking-create-form" class="mt-5 grid gap-3">
+                  <div class="grid gap-2">
+                    <label class="text-sm font-bold text-slate-200" for="bk-resource">Resource</label>
+                    <select id="bk-resource" name="resourceId" class="input" required>
+                      <option value="">Loading…</option>
+                    </select>
+                  </div>
+
+                  <div class="grid gap-2">
+                    <label class="text-sm font-bold text-slate-200" for="bk-date">Date</label>
+                    <input id="bk-date" name="date" class="input" type="date" required />
+                  </div>
+
+                  <div class="grid gap-2">
+                    <label class="text-sm font-bold text-slate-200">Time range</label>
+                    <div class="grid grid-cols-2 gap-2">
+                      <input name="startTime" class="input" type="time" required />
+                      <input name="endTime" class="input" type="time" required />
+                    </div>
+                  </div>
+
+                  <div class="grid gap-2">
+                    <label class="text-sm font-bold text-slate-200" for="bk-purpose">Purpose</label>
+                    <textarea id="bk-purpose" name="purpose" class="input" rows="3" placeholder="e.g., Final year project meeting"></textarea>
+                  </div>
+
+                  <div class="grid gap-2">
+                    <label class="text-sm font-bold text-slate-200" for="bk-attendees">Expected attendees</label>
+                    <input id="bk-attendees" name="expectedAttendees" class="input" type="number" min="0" placeholder="Optional" />
+                  </div>
+
+                  <div id="booking-create-error" class="hidden rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800"></div>
+                  <div id="booking-create-success" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800"></div>
+
+                  <button id="booking-create-submit" class="btn btn-primary w-full" type="submit">Submit request</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="lg:col-span-3">
+              <div class="card p-6 ring-soft">
+                <div class="flex items-start justify-between gap-4 flex-wrap">
+                  <div>
+                    <div id="bookings-title" class="text-sm font-black text-white">My bookings</div>
+                    <div class="mt-1 text-sm text-slate-300">Pending requests and booking history</div>
+                  </div>
+                  <button id="bookings-refresh" class="btn btn-outline">Refresh</button>
+                </div>
+
+                <form id="bookings-filter-form" class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <input class="input" name="date" type="date" />
+                  <select class="input" name="status">
+                    <option value="">All status</option>
+                    <option value="PENDING">PENDING</option>
+                    <option value="APPROVED">APPROVED</option>
+                    <option value="REJECTED">REJECTED</option>
+                    <option value="CANCELLED">CANCELLED</option>
+                  </select>
+                  <input class="input" name="resourceId" type="number" min="1" placeholder="Resource ID (admin)" />
+                  <button class="btn btn-primary" type="submit">Apply</button>
+                </form>
+
+                <div id="bookings-list" class="mt-6 grid gap-3"></div>
+                <div id="bookings-empty" class="hidden mt-6 text-sm text-slate-300">No bookings found.</div>
+                <div id="bookings-error" class="hidden mt-6 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800"></div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -18,14 +122,359 @@ export function createBookingsPage() {
   `
 }
 
-function row(title: string, desc: string) {
+export function initBookingsPage() {
+  const auth = loadAuth()
+  const userId = auth?.userId || null
+  const admin = isAdminUser(auth, auth?.username || auth?.email || '')
+
+  const warning = document.getElementById('bookings-auth-warning')
+  const createForm = document.getElementById('booking-create-form') as HTMLFormElement | null
+  const createError = document.getElementById('booking-create-error')
+  const createSuccess = document.getElementById('booking-create-success')
+  const createSubmit = document.getElementById('booking-create-submit') as HTMLButtonElement | null
+  const resourceSelect = document.getElementById('bk-resource') as HTMLSelectElement | null
+
+  const listEl = document.getElementById('bookings-list')
+  const emptyEl = document.getElementById('bookings-empty')
+  const errorEl = document.getElementById('bookings-error')
+  const refreshBtn = document.getElementById('bookings-refresh') as HTMLButtonElement | null
+  const filterForm = document.getElementById('bookings-filter-form') as HTMLFormElement | null
+  const title = document.getElementById('bookings-title')
+
+  if (!warning || !createForm || !createError || !createSuccess || !createSubmit || !resourceSelect) return
+  if (!listEl || !emptyEl || !errorEl || !filterForm || !title) return
+
+  title.textContent = admin ? 'All bookings (admin)' : 'My bookings'
+
+  const showWarning = (msg: string) => {
+    warning.textContent = msg
+    warning.classList.remove('hidden')
+  }
+
+  const clearWarning = () => {
+    warning.classList.add('hidden')
+    warning.textContent = ''
+  }
+
+  const showError = (msg: string) => {
+    errorEl.textContent = msg
+    errorEl.classList.remove('hidden')
+  }
+
+  const clearError = () => {
+    errorEl.classList.add('hidden')
+    errorEl.textContent = ''
+  }
+
+  const loadResources = async () => {
+    try {
+      const resources = await getJson<ResourceResponse[]>('/resources?status=ACTIVE')
+      resourceSelect.innerHTML = `
+        <option value="">Select a resource…</option>
+        ${resources
+          .map((r) => {
+            const label = `${r.name} • ${r.location}`
+            return `<option value="${r.id}">${escapeHtml(label)}</option>`
+          })
+          .join('')}
+      `
+      resourceSelect.disabled = !userId
+      if (userId) createSubmit.disabled = false
+    } catch (e) {
+      resourceSelect.innerHTML = `<option value="">Failed to load resources</option>`
+      resourceSelect.disabled = true
+      createSubmit.disabled = true
+      createError.textContent =
+        'Cannot load resources from the backend. Please ensure the backend is running and try again.'
+      createError.classList.remove('hidden')
+    }
+  }
+
+  const renderList = (items: BookingResponse[]) => {
+    listEl.innerHTML = items.map((b) => renderBookingRow(b, admin)).join('')
+    emptyEl.classList.toggle('hidden', items.length !== 0)
+    wireBookingActions(listEl, admin, userId, load, showError)
+  }
+
+  const load = async () => {
+    clearError()
+    emptyEl.classList.add('hidden')
+
+    if (!userId) {
+      renderList([])
+      return
+    }
+
+    const fd = new FormData(filterForm)
+    const params = new URLSearchParams()
+    params.set('admin', String(admin))
+    params.set('userId', String(userId))
+
+    const date = String(fd.get('date') || '').trim()
+    const status = String(fd.get('status') || '').trim()
+    const resourceId = String(fd.get('resourceId') || '').trim()
+
+    if (date) params.set('date', date)
+    if (status) params.set('status', status)
+    if (admin && resourceId) params.set('resourceId', resourceId)
+
+    try {
+      const items = await getJson<BookingResponse[]>(`/bookings?${params.toString()}`)
+      renderList(items)
+    } catch (e) {
+      showError(e instanceof Error ? e.message : 'Failed to load bookings')
+      renderList([])
+    }
+  }
+
+  if (!userId) {
+    showWarning('Please login to request and view bookings.')
+    createSubmit.disabled = true
+    resourceSelect.disabled = true
+  } else {
+    clearWarning()
+  }
+
+  filterForm.addEventListener('submit', (e) => {
+    e.preventDefault()
+    void load()
+  })
+
+  refreshBtn?.addEventListener('click', () => void load())
+
+  createForm.addEventListener('submit', async (e) => {
+    e.preventDefault()
+    createError.classList.add('hidden')
+    createSuccess.classList.add('hidden')
+
+    if (!userId) {
+      createError.textContent = 'Please login first.'
+      createError.classList.remove('hidden')
+      return
+    }
+
+    const fd = new FormData(createForm)
+    const resourceIdRaw = String(fd.get('resourceId') || '').trim()
+    const resourceId = Number(resourceIdRaw)
+    const date = String(fd.get('date') || '').trim()
+    const startTime = String(fd.get('startTime') || '').trim()
+    const endTime = String(fd.get('endTime') || '').trim()
+    const purpose = String(fd.get('purpose') || '').trim()
+    const expectedRaw = String(fd.get('expectedAttendees') || '').trim()
+    const expectedAttendees = expectedRaw ? Number(expectedRaw) : null
+
+    const validationError = validateCreate({ resourceId, date, startTime, endTime })
+    if (validationError) {
+      createError.textContent = validationError
+      createError.classList.remove('hidden')
+      return
+    }
+
+    createSubmit.disabled = true
+    createSubmit.textContent = 'Submitting…'
+
+    try {
+      await postJson<BookingResponse>('/bookings', {
+        resourceId,
+        userId,
+        date,
+        startTime,
+        endTime,
+        purpose: purpose || null,
+        expectedAttendees: Number.isFinite(expectedAttendees as number) ? expectedAttendees : null,
+      })
+      createSuccess.textContent = 'Booking request submitted (PENDING)'
+      createSuccess.classList.remove('hidden')
+      createForm.reset()
+      await load()
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to submit booking'
+      createError.textContent = humanizeNetworkError(msg)
+      createError.classList.remove('hidden')
+    } finally {
+      createSubmit.disabled = false
+      createSubmit.textContent = 'Submit request'
+    }
+  })
+
+  void loadResources()
+  void load()
+}
+
+function renderBookingRow(b: BookingResponse, admin: boolean) {
+  const badge = statusBadge(b.status)
+  const who = admin ? `<div class="text-xs text-slate-400">User: ${escapeHtml(b.username || b.userEmail)} (ID: ${b.userId})</div>` : ''
+  const reason = b.status === 'REJECTED' && b.decisionReason ? `<div class="mt-3 text-sm text-amber-200">Reason: ${escapeHtml(b.decisionReason)}</div>` : ''
+
+  const actions = admin
+    ? adminActions(b)
+    : userActions(b)
+
   return `
-    <div class="card p-6 ring-soft flex items-start justify-between gap-4">
-      <div>
-        <div class="text-sm font-black text-white">${title}</div>
-        <div class="mt-2 text-sm text-slate-300">${desc}</div>
+    <div class="card p-5 ring-soft">
+      <div class="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <div class="text-sm font-black text-white">${escapeHtml(b.resourceName)} <span class="text-slate-400 font-bold">•</span> <span class="text-slate-300">${escapeHtml(
+            b.resourceLocation
+          )}</span></div>
+          <div class="mt-1 text-xs text-slate-400">Booking ID: ${b.id} • Resource ID: ${b.resourceId}</div>
+          ${who}
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">${badge}</div>
       </div>
-      <div class="chip">Coming soon</div>
+
+      <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        ${meta('Date', b.date)}
+        ${meta('Time', `${b.startTime}–${b.endTime}`)}
+        ${meta('Attendees', b.expectedAttendees == null ? '—' : String(b.expectedAttendees))}
+        ${meta('Purpose', b.purpose ? escapeHtml(b.purpose) : '—')}
+      </div>
+
+      ${reason}
+      <div class="mt-4 flex flex-wrap gap-2">${actions}</div>
     </div>
   `
+}
+
+function adminActions(b: BookingResponse) {
+  if (b.status === 'PENDING') {
+    return `
+      <button class="btn btn-primary" type="button" data-action="approve" data-id="${b.id}">Approve</button>
+      <button class="btn btn-outline" type="button" data-action="reject" data-id="${b.id}">Reject</button>
+    `
+  }
+
+  if (b.status === 'APPROVED') {
+    return `<button class="btn btn-outline" type="button" data-action="cancel" data-id="${b.id}">Cancel</button>`
+  }
+
+  return ''
+}
+
+function userActions(b: BookingResponse) {
+  if (b.status === 'APPROVED') {
+    return `<button class="btn btn-outline" type="button" data-action="cancel" data-id="${b.id}">Cancel</button>`
+  }
+  return ''
+}
+
+function wireBookingActions(
+  container: HTMLElement,
+  admin: boolean,
+  userId: number | null,
+  reload: () => Promise<void>,
+  showError: (msg: string) => void
+) {
+  const adminId = userId
+
+  container.querySelectorAll('button[data-action="approve"]').forEach((el) => {
+    el.addEventListener('click', async () => {
+      if (!admin || !adminId) return
+      const id = Number((el as HTMLButtonElement).getAttribute('data-id') || '0')
+      if (!id) return
+      ;(el as HTMLButtonElement).disabled = true
+      try {
+        await patchJson<BookingResponse>(`/bookings/${id}/approve?adminUserId=${adminId}`, {})
+      } catch {
+        showError('Approve failed. It may conflict with another approved booking, or you may not have admin access.')
+      } finally {
+        await reload()
+      }
+    })
+  })
+
+  container.querySelectorAll('button[data-action="reject"]').forEach((el) => {
+    el.addEventListener('click', async () => {
+      if (!admin || !adminId) return
+      const id = Number((el as HTMLButtonElement).getAttribute('data-id') || '0')
+      if (!id) return
+      const reason = prompt('Reason for rejection?')
+      if (!reason) return
+      ;(el as HTMLButtonElement).disabled = true
+      try {
+        await patchJson<BookingResponse>(`/bookings/${id}/reject?adminUserId=${adminId}`, { reason })
+      } catch {
+        showError('Reject failed. A reason is required and you must have admin access.')
+      } finally {
+        await reload()
+      }
+    })
+  })
+
+  container.querySelectorAll('button[data-action="cancel"]').forEach((el) => {
+    el.addEventListener('click', async () => {
+      if (!userId) return
+      const id = Number((el as HTMLButtonElement).getAttribute('data-id') || '0')
+      if (!id) return
+      if (!confirm('Cancel this booking?')) return
+      ;(el as HTMLButtonElement).disabled = true
+      try {
+        await patchJson<BookingResponse>(`/bookings/${id}/cancel?userId=${userId}`, {})
+      } catch {
+        showError('Cancel failed. Only APPROVED bookings can be cancelled, and you must own the booking (or be admin).')
+      } finally {
+        await reload()
+      }
+    })
+  })
+}
+
+function statusBadge(status: BookingStatus) {
+  const cls =
+    status === 'APPROVED'
+      ? 'bg-emerald-500/15 text-emerald-200 border-emerald-500/25'
+      : status === 'PENDING'
+        ? 'bg-sky-500/15 text-sky-200 border-sky-500/25'
+        : status === 'REJECTED'
+          ? 'bg-amber-500/15 text-amber-200 border-amber-500/25'
+          : 'bg-slate-500/15 text-slate-200 border-slate-500/25'
+
+  return `<span class="inline-flex items-center rounded-full border px-3 py-1 text-xs font-black ${cls}">${status}</span>`
+}
+
+function meta(k: string, v: string) {
+  return `
+    <div class="rounded-2xl bg-white/5 border border-white/10 px-4 py-3">
+      <div class="text-xs font-black uppercase tracking-widest text-slate-500">${k}</div>
+      <div class="mt-1 text-sm font-bold text-slate-200">${v}</div>
+    </div>
+  `
+}
+
+function escapeHtml(value: string) {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+}
+
+function validateCreate(input: { resourceId: number; date: string; startTime: string; endTime: string }): string | null {
+  if (!Number.isFinite(input.resourceId) || input.resourceId <= 0) return 'Please select a valid resource.'
+  if (!input.date) return 'Please select a date.'
+  if (!input.startTime || !input.endTime) return 'Please select a start and end time.'
+
+  const startMin = timeToMinutes(input.startTime)
+  const endMin = timeToMinutes(input.endTime)
+  if (startMin == null || endMin == null) return 'Invalid time format. Please use HH:mm.'
+  if (endMin <= startMin) return 'End time must be after start time.'
+  return null
+}
+
+function timeToMinutes(raw: string): number | null {
+  const s = raw.trim()
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(s)
+  if (!m) return null
+  const hh = Number(m[1])
+  const mm = Number(m[2])
+  return hh * 60 + mm
+}
+
+function humanizeNetworkError(msg: string) {
+  const lowered = msg.toLowerCase()
+  if (lowered.includes('failed to fetch') || lowered.includes('networkerror') || lowered.includes('network error')) {
+    return 'Cannot connect to the backend API. Please start the backend (Spring Boot) and confirm it is running on http://localhost:8080.'
+  }
+  return msg
 }

@@ -1,9 +1,13 @@
 import { clearAuth, loadAuth } from './api'
+import { applyTheme, getTheme, toggleTheme } from './theme'
 
 export function createNavbar() {
   const auth = loadAuth()
   const isAuthed = Boolean(auth && auth.success)
   const displayName = (auth?.username || auth?.email || 'Student').trim()
+  const theme = getTheme()
+  const toggleIcon = theme === 'dark' ? 'fa-sun' : 'fa-moon'
+  const toggleLabel = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
 
   return `
     <header class="fixed top-0 inset-x-0 z-50">
@@ -11,26 +15,30 @@ export function createNavbar() {
         <div class="mt-3 glass shadow-soft rounded-2xl">
           <div class="flex items-center justify-between px-4 py-3 sm:px-6">
             <a href="#home" class="flex items-center gap-3">
-              <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 via-sky-600 to-cyan-500 text-white font-black">C</span>
+              <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl" style="background: var(--accent); color: var(--accent-contrast); font-weight: 900;">CH</span>
               <div class="leading-tight">
-                <div class="text-sm font-black text-white">Campus Student Helper</div>
-                <div class="text-xs text-slate-300">Smart tools for daily campus life</div>
+                <div class="text-sm font-black" style="color: var(--text);">CampusHub</div>
+                <div class="text-xs" style="color: var(--muted);">Your campus dashboard</div>
               </div>
             </a>
 
-            <nav class="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-200">
-              <a class="hover:text-white transition-colors" href="#dashboard">Dashboard</a>
-              <a class="hover:text-white transition-colors" href="#resources">Resources</a>
-              <a class="hover:text-white transition-colors" href="#bookings">My Bookings</a>
-              <a class="hover:text-white transition-colors" href="#tickets">Tickets</a>
+            <nav class="hidden md:flex items-center gap-8 text-sm font-semibold" style="color: var(--muted);">
+              <a class="hover:opacity-100 transition-opacity" style="opacity: .9" href="#dashboard">Dashboard</a>
+              <a class="hover:opacity-100 transition-opacity" style="opacity: .9" href="#schedule">Schedule</a>
+              <a class="hover:opacity-100 transition-opacity" style="opacity: .9" href="#resources">Resources</a>
+              <a class="hover:opacity-100 transition-opacity" style="opacity: .9" href="#settings">Settings</a>
             </nav>
 
             <div class="flex items-center gap-2 sm:gap-3">
+              <button id="theme-toggle" class="btn btn-outline px-3 py-2" type="button" aria-label="${toggleLabel}" title="${toggleLabel}">
+                <i class="fa-solid ${toggleIcon}"></i>
+              </button>
+
               ${
                 isAuthed
                   ? `
-                    <span class="hidden sm:inline-flex items-center gap-2 rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-xs sm:text-sm font-bold text-slate-200">
-                      <span class="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-600 text-white text-xs font-black">${escapeHtml(
+                    <span class="hidden sm:inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold" style="background: color-mix(in srgb, var(--text) 6%, transparent); border: 1px solid var(--border); color: var(--text);">
+                      <span class="inline-flex h-6 w-6 items-center justify-center rounded-lg" style="background: var(--accent); color: var(--accent-contrast); font-weight: 900;">${escapeHtml(
                         displayName.charAt(0).toUpperCase()
                       )}</span>
                       <span class="max-w-[12rem] truncate">${escapeHtml(displayName)}</span>
@@ -58,18 +66,18 @@ export function createNavbar() {
             </div>
           </div>
 
-          <div id="nav-menu" class="md:hidden hidden border-t border-white/10 px-4 py-3 sm:px-6">
-            <div class="grid gap-2 text-sm font-semibold text-slate-200">
-              <a class="rounded-xl px-3 py-2 hover:bg-white/10" href="#dashboard">Dashboard</a>
-              <a class="rounded-xl px-3 py-2 hover:bg-white/10" href="#resources">Resources</a>
-              <a class="rounded-xl px-3 py-2 hover:bg-white/10" href="#bookings">My Bookings</a>
-              <a class="rounded-xl px-3 py-2 hover:bg-white/10" href="#tickets">Tickets</a>
+          <div id="nav-menu" class="md:hidden hidden px-4 py-3 sm:px-6" style="border-top: 1px solid var(--border);">
+            <div class="grid gap-2 text-sm font-semibold" style="color: var(--muted);">
+              <a class="navlink" href="#dashboard">Dashboard</a>
+              <a class="navlink" href="#schedule">Schedule</a>
+              <a class="navlink" href="#resources">Resources</a>
+              <a class="navlink" href="#settings">Settings</a>
               ${
                 isAuthed
                   ? `
                     <div class="pt-2 grid gap-2">
-                      <div class="rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-sm text-slate-200 font-bold">
-                        Signed in as <span class="font-black text-white">${escapeHtml(displayName)}</span>
+                      <div class="rounded-xl px-3 py-2 text-sm font-bold" style="background: color-mix(in srgb, var(--text) 6%, transparent); border: 1px solid var(--border); color: var(--text);">
+                        Signed in as <span class="font-black" style="color: var(--text);">${escapeHtml(displayName)}</span>
                       </div>
                       <a id="nav-logout-mobile" class="btn btn-outline" href="#home">Logout</a>
                     </div>
@@ -99,8 +107,12 @@ function escapeHtml(value: string) {
 }
 
 export function initNavbar() {
+  // ensure theme is applied (useful on first load)
+  applyTheme(getTheme())
+
   const toggle = document.getElementById('nav-toggle')
   const menu = document.getElementById('nav-menu')
+  const themeToggle = document.getElementById('theme-toggle')
 
   const wireLogout = (id: string) => {
     const el = document.getElementById(id)
@@ -115,6 +127,19 @@ export function initNavbar() {
 
   wireLogout('nav-logout')
   wireLogout('nav-logout-mobile')
+
+  if (themeToggle) {
+    themeToggle.addEventListener('click', () => {
+      const next = toggleTheme()
+      const icon = themeToggle.querySelector('i')
+      if (icon) {
+        icon.classList.remove('fa-sun', 'fa-moon')
+        icon.classList.add(next === 'dark' ? 'fa-sun' : 'fa-moon')
+      }
+      themeToggle.setAttribute('aria-label', next === 'dark' ? 'Switch to light mode' : 'Switch to dark mode')
+      themeToggle.setAttribute('title', next === 'dark' ? 'Switch to light mode' : 'Switch to dark mode')
+    })
+  }
 
   if (!toggle || !menu) return
 

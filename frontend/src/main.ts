@@ -2,13 +2,16 @@ import './style.css'
 import { createNavbar, initNavbar } from './navbar'
 import { createHomePage } from './home'
 import { createFooter } from './footer'
+import { initTheme } from './theme'
 import { createLoginPage, initLoginPage } from './login'
 import { createRegisterPage, initRegisterPage } from './register'
 import { createDashboardPage } from './dashboard'
+import { createSchedulePage } from './schedule.ts'
 import { createResourcesPage, initResourcesPage } from './resources'
 import { createBookingsPage, initBookingsPage } from './bookings'
 import { createTicketsPage } from './tickets'
 import { createAdminDashboardPage } from './admin'
+import { createSettingsPage } from './settings.ts'
 
 const app = (() => {
   const el = document.querySelector<HTMLDivElement>('#app')
@@ -21,7 +24,9 @@ type Route =
   | 'login'
   | 'register'
   | 'dashboard'
+  | 'schedule'
   | 'resources'
+  | 'settings'
   | 'bookings'
   | 'tickets'
   | 'admin'
@@ -35,7 +40,9 @@ function getRouteFromHash(): Route {
   if (raw === 'login') return 'login'
   if (raw === 'register') return 'register'
   if (raw === 'dashboard') return 'dashboard'
+  if (raw === 'schedule') return 'schedule'
   if (raw === 'resources') return 'resources'
+  if (raw === 'settings') return 'settings'
   if (raw === 'bookings') return 'bookings'
   if (raw === 'tickets') return 'tickets'
   if (raw === 'admin' || raw === 'admin-dashboard') return 'admin'
@@ -46,7 +53,9 @@ function getPageHtml(route: Route) {
   if (route === 'login') return createLoginPage()
   if (route === 'register') return createRegisterPage()
   if (route === 'dashboard') return createDashboardPage()
+  if (route === 'schedule') return createSchedulePage()
   if (route === 'resources') return createResourcesPage()
+  if (route === 'settings') return createSettingsPage()
   if (route === 'bookings') return createBookingsPage()
   if (route === 'tickets') return createTicketsPage()
   if (route === 'admin') return createAdminDashboardPage()
@@ -80,4 +89,5 @@ function render() {
 
 window.addEventListener('hashchange', render)
 window.addEventListener('auth:changed', render)
+initTheme()
 render()

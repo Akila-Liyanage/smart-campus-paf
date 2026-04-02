@@ -1,15 +1,15 @@
 package backend.Controller;
 
-import backend.Booking.BookingModel;
-import backend.Booking.BookingRepository;
-import backend.Booking.BookingStatus;
 import backend.Dto.Booking.BookingCreateRequest;
 import backend.Dto.Booking.BookingDecisionRequest;
 import backend.Dto.Booking.BookingResponse;
+import backend.Model.BookingModel;
+import backend.Model.BookingStatus;
 import backend.Model.UserModel;
+import backend.Model.ResourceModel;
+import backend.Repository.BookingRepository;
+import backend.Repository.ResourceRepository;
 import backend.Repository.UserRepository;
-import backend.Resources.ResourceModel;
-import backend.Resources.ResourceRepository;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;

@@ -1,7 +1,7 @@
 package backend.Dto.Resource;
 
-import backend.Resources.ResourceStatus;
-import backend.Resources.ResourceType;
+import backend.Model.ResourceStatus;
+import backend.Model.ResourceType;
 
 public class ResourceRequest {
     private String name;

@@ -1,6 +1,6 @@
 package backend.Dto.Booking;
 
-import backend.Booking.BookingStatus;
+import backend.Model.BookingStatus;
 
 public class BookingResponse {
     private Long id;

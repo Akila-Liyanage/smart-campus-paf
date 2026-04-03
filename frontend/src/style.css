@@ -21,6 +21,17 @@
     --accent: #6366f1;
     --accent-secondary: #6366f1;
     --accent-contrast: #ffffff;
+
+    /* Hero background tuning */
+    --hero-img-opacity: 0.30;
+    --hero-img-saturate: 1.08;
+    --hero-img-contrast: 1.12;
+    --hero-img-brightness: 0.92;
+    --hero-overlay-top: color-mix(in srgb, var(--bg) 92%, transparent);
+    --hero-overlay-mid: color-mix(in srgb, var(--bg) 46%, transparent);
+    --hero-overlay-bottom: color-mix(in srgb, var(--bg) 94%, transparent);
+    --hero-spot-1: color-mix(in srgb, var(--accent) 18%, transparent);
+    --hero-spot-2: color-mix(in srgb, var(--accent-secondary) 14%, transparent);
   }
 
   html[data-theme='light'] {
@@ -39,6 +50,17 @@
     --accent: #a37cff; /* lavender */
     --accent-secondary: #ff6b6b; /* coral */
     --accent-contrast: #ffffff;
+
+    /* Hero background tuning */
+    --hero-img-opacity: 0.22;
+    --hero-img-saturate: 1.02;
+    --hero-img-contrast: 1.06;
+    --hero-img-brightness: 1.05;
+    --hero-overlay-top: color-mix(in srgb, var(--bg) 86%, transparent);
+    --hero-overlay-mid: color-mix(in srgb, var(--bg) 38%, transparent);
+    --hero-overlay-bottom: color-mix(in srgb, var(--bg) 90%, transparent);
+    --hero-spot-1: color-mix(in srgb, var(--accent) 14%, transparent);
+    --hero-spot-2: color-mix(in srgb, var(--accent-secondary) 12%, transparent);
   }
 
   body {
@@ -206,7 +228,7 @@
   .bg-dot-grid {
     background-image: radial-gradient(
       circle at 1px 1px,
-      rgb(148 163 184 / 0.14) 1px,
+      color-mix(in srgb, var(--text) 14%, transparent) 1px,
       transparent 0
     );
     background-size: 44px 44px;

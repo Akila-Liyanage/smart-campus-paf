@@ -5,7 +5,6 @@ import { createFooter } from './footer'
 import { initTheme } from './theme'
 import { createLoginPage, initLoginPage } from './login'
 import { createRegisterPage, initRegisterPage } from './register'
-import { createDashboardPage } from './dashboard'
 import { createSchedulePage } from './schedule.ts'
 import { createResourcesPage, initResourcesPage } from './resources'
 import { createBookingsPage, initBookingsPage } from './bookings'
@@ -52,7 +51,7 @@ function getRouteFromHash(): Route {
 function getPageHtml(route: Route) {
   if (route === 'login') return createLoginPage()
   if (route === 'register') return createRegisterPage()
-  if (route === 'dashboard') return createDashboardPage()
+  if (route === 'dashboard') return createHomePage()
   if (route === 'schedule') return createSchedulePage()
   if (route === 'resources') return createResourcesPage()
   if (route === 'settings') return createSettingsPage()

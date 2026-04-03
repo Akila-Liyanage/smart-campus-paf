@@ -1,3 +1,5 @@
+import { createDashboardSection } from './dashboardSection'
+
 export function createHomePage() {
   return `
     <main class="pt-24">
@@ -185,6 +187,9 @@ export function createHomePage() {
           </div>
         </div>
       </section>
+
+      <!-- DASHBOARD (merged into Home) -->
+      ${createDashboardSection()}
 
       <!-- FEATURES -->
       <section id="features" class="py-20 sm:py-24">

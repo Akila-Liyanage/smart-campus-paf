@@ -1,17 +1,30 @@
 import { createDashboardSection } from './dashboardSection'
+import heroImage from './assets/Gemini_Generated_Image_y96d90y96d90y96d.png'
 
 export function createHomePage() {
   return `
     <main class="pt-24">
       <!-- HERO -->
-      <section id="home" class="relative overflow-hidden">
+      <section id="home" class="relative overflow-hidden min-h-screen">
         <div class="absolute inset-0 bg-dot-grid"></div>
+        <div class="pointer-events-none absolute inset-0">
+          <img
+            src="${heroImage}"
+            alt=""
+            class="h-full w-full object-cover"
+            style="opacity: var(--hero-img-opacity); filter: saturate(var(--hero-img-saturate)) contrast(var(--hero-img-contrast)) brightness(var(--hero-img-brightness));"
+          />
+          <div
+            class="absolute inset-0"
+            style="background: radial-gradient(1200px 600px at 20% 20%, var(--hero-spot-1), transparent 70%), radial-gradient(900px 520px at 85% 30%, var(--hero-spot-2), transparent 70%), linear-gradient(180deg, var(--hero-overlay-top), var(--hero-overlay-mid), var(--hero-overlay-bottom));"
+          ></div>
+        </div>
         <div class="absolute -top-24 -left-24 h-72 w-72 sm:h-96 sm:w-96 rounded-full bg-indigo-200/55 blur-3xl animate-float"></div>
         <div class="absolute -bottom-32 -right-24 h-80 w-80 sm:h-[28rem] sm:w-[28rem] rounded-full bg-sky-200/45 blur-3xl animate-float-slow"></div>
 
         <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20 lg:py-24">
           <div class="grid lg:grid-cols-12 gap-10 items-center">
-            <div class="lg:col-span-7 space-y-7">
+            <div class="lg:col-span-7 space-y-7 relative">
               <div class="inline-flex items-center gap-3 rounded-full glass px-4 py-2 shadow-soft">
                 <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
                 <span class="text-xs font-black uppercase tracking-widest text-slate-200">Student Helper • Timetables • Notices • Resources</span>

@@ -289,16 +289,25 @@ function renderTicketCard(t: MaintenanceTicketResponse, admin: boolean) {
     ? `<a class="mt-3 inline-flex items-center gap-2 text-sm font-black text-indigo-300 hover:text-indigo-200" href="${getApiBase()}/maintenance-tickets/${t.id}/photo" target="_blank" rel="noreferrer">View photo →</a>`
     : ''
 
+  const next = allowedNextStatuses(t.status)
+  const statusButtons = next.length
+    ? next
+        .map(
+          (s) =>
+            `<button class="btn btn-outline" type="button" data-ticket-action="status" data-ticket-id="${t.id}" data-next-status="${s}">${escapeHtml(
+              s
+            )}</button>`
+        )
+        .join('')
+    : `<div class="text-xs text-slate-400">No further status actions available.</div>`
+
   const adminActions = admin
     ? `
       <div class="mt-4 grid gap-2">
         <textarea class="input" rows="3" data-reply-for="${t.id}" placeholder="Write an admin reply (optional)"></textarea>
         <div class="flex flex-wrap gap-2">
           <button class="btn btn-outline" type="button" data-ticket-action="reply" data-ticket-id="${t.id}">Save reply</button>
-          <button class="btn btn-outline" type="button" data-ticket-action="status" data-ticket-id="${t.id}" data-next-status="IN_PROGRESS">IN_PROGRESS</button>
-          <button class="btn btn-outline" type="button" data-ticket-action="status" data-ticket-id="${t.id}" data-next-status="RESOLVED">RESOLVED</button>
-          <button class="btn btn-outline" type="button" data-ticket-action="status" data-ticket-id="${t.id}" data-next-status="CLOSED">CLOSED</button>
-          <button class="btn btn-outline" type="button" data-ticket-action="status" data-ticket-id="${t.id}" data-next-status="REJECTED">REJECTED</button>
+          ${statusButtons}
         </div>
       </div>
     `
@@ -333,6 +342,9 @@ function wireTicketActions(
 ) {
   if (!admin) return
   if (!adminUserId) return
+
+  if (root.dataset.ticketWired === '1') return
+  root.dataset.ticketWired = '1'
 
   root.addEventListener('click', async (e) => {
     const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('button[data-ticket-action]')
@@ -374,6 +386,13 @@ function wireTicketActions(
       }
     }
   })
+}
+
+function allowedNextStatuses(status: MaintenanceTicketStatus): MaintenanceTicketStatus[] {
+  if (status === 'OPEN') return ['IN_PROGRESS', 'REJECTED']
+  if (status === 'IN_PROGRESS') return ['RESOLVED', 'REJECTED']
+  if (status === 'RESOLVED') return ['CLOSED']
+  return []
 }
 
 function prettyCategory(c: MaintenanceCategory) {

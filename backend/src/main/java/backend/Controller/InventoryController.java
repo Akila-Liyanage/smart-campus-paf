@@ -15,7 +15,7 @@ import java.nio.file.Paths;
 
 @RestController
 @CrossOrigin(
-        origins = "http://localhost:3000",
+    originPatterns = {"http://localhost:*", "http://127.0.0.1:*"},
         allowedHeaders = "*",
         methods = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.DELETE, RequestMethod.OPTIONS}
 )

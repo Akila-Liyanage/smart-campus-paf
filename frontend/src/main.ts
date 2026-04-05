@@ -8,7 +8,7 @@ import { createRegisterPage, initRegisterPage } from './register'
 import { createSchedulePage } from './schedule.ts'
 import { createResourcesPage, initResourcesPage } from './resources'
 import { createBookingsPage, initBookingsPage } from './bookings'
-import { createTicketsPage } from './tickets'
+import { createTicketsPage, initTicketsPage } from './tickets'
 import { createAdminDashboardPage } from './admin'
 import { createSettingsPage } from './settings.ts'
 
@@ -66,6 +66,7 @@ function initPage(route: Route) {
   if (route === 'register') initRegisterPage()
   if (route === 'resources') initResourcesPage()
   if (route === 'bookings') initBookingsPage()
+  if (route === 'tickets') initTicketsPage()
 }
 
 function render() {

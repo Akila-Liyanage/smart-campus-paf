@@ -8,9 +8,10 @@ import { createRegisterPage, initRegisterPage } from './register'
 import { createSchedulePage } from './schedule.ts'
 import { createResourcesPage, initResourcesPage } from './resources'
 import { createBookingsPage, initBookingsPage } from './bookings'
-import { createTicketsPage } from './tickets'
+import { createTicketsPage, initTicketsPage } from './tickets'
 import { createAdminDashboardPage } from './admin'
 import { createSettingsPage } from './settings.ts'
+import { createProfilePage, initProfilePage } from './profile'
 
 const app = (() => {
   const el = document.querySelector<HTMLDivElement>('#app')
@@ -28,6 +29,7 @@ type Route =
   | 'settings'
   | 'bookings'
   | 'tickets'
+  | 'profile'
   | 'admin'
 
 function getHashValue() {
@@ -44,6 +46,7 @@ function getRouteFromHash(): Route {
   if (raw === 'settings') return 'settings'
   if (raw === 'bookings') return 'bookings'
   if (raw === 'tickets') return 'tickets'
+  if (raw === 'profile') return 'profile'
   if (raw === 'admin' || raw === 'admin-dashboard') return 'admin'
   return 'home'
 }
@@ -57,6 +60,7 @@ function getPageHtml(route: Route) {
   if (route === 'settings') return createSettingsPage()
   if (route === 'bookings') return createBookingsPage()
   if (route === 'tickets') return createTicketsPage()
+  if (route === 'profile') return createProfilePage()
   if (route === 'admin') return createAdminDashboardPage()
   return createHomePage()
 }
@@ -66,6 +70,8 @@ function initPage(route: Route) {
   if (route === 'register') initRegisterPage()
   if (route === 'resources') initResourcesPage()
   if (route === 'bookings') initBookingsPage()
+  if (route === 'tickets') initTicketsPage()
+  if (route === 'profile') initProfilePage()
 }
 
 function render() {

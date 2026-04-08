@@ -1,6 +1,8 @@
 import { clearAuth, loadAuth } from './api'
 import { applyTheme, getTheme, toggleTheme } from './theme'
 
+const logoUrl = new URL('./assets/Nextlevel.website logo design.png', import.meta.url).href
+
 export function createNavbar() {
   const auth = loadAuth()
   const isAuthed = Boolean(auth && auth.success)
@@ -15,7 +17,9 @@ export function createNavbar() {
         <div class="mt-3 glass shadow-soft rounded-2xl">
           <div class="flex items-center justify-between px-4 py-3 sm:px-6">
             <a href="#home" class="flex items-center gap-3">
-              <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl" style="background: var(--accent); color: var(--accent-contrast); font-weight: 900;">CH</span>
+              <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl" style="background: color-mix(in srgb, var(--accent) 12%, transparent); border: 1px solid var(--border);">
+                <img src="${logoUrl}" alt="CampusHub" class="h-8 w-8 object-contain" />
+              </span>
               <div class="leading-tight">
                 <div class="text-sm font-black" style="color: var(--text);">CampusHub</div>
                 <div class="text-xs" style="color: var(--muted);">Your campus dashboard</div>

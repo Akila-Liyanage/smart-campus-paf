@@ -3,10 +3,10 @@ package backend.Controller;
 import backend.Dto.Resource.ResourceRequest;
 import backend.Dto.Resource.ResourceResponse;
 import backend.Dto.Resource.ResourceStatusUpdateRequest;
-import backend.Resources.ResourceModel;
-import backend.Resources.ResourceRepository;
-import backend.Resources.ResourceStatus;
-import backend.Resources.ResourceType;
+import backend.Model.ResourceModel;
+import backend.Model.ResourceStatus;
+import backend.Model.ResourceType;
+import backend.Repository.ResourceRepository;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -18,7 +18,7 @@ import java.util.List;
 
 @RestController
 @CrossOrigin(
-        origins = {"http://localhost:3000", "http://localhost:5173"},
+    originPatterns = {"http://localhost:*", "http://127.0.0.1:*"},
         allowedHeaders = "*",
         methods = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.PATCH, RequestMethod.DELETE, RequestMethod.OPTIONS}
 )

@@ -2,13 +2,16 @@ import './style.css'
 import { createNavbar, initNavbar } from './navbar'
 import { createHomePage } from './home'
 import { createFooter } from './footer'
+import { initTheme } from './theme'
 import { createLoginPage, initLoginPage } from './login'
 import { createRegisterPage, initRegisterPage } from './register'
-import { createDashboardPage } from './dashboard'
+import { createSchedulePage } from './schedule.ts'
 import { createResourcesPage, initResourcesPage } from './resources'
 import { createBookingsPage, initBookingsPage } from './bookings'
-import { createTicketsPage } from './tickets'
+import { createTicketsPage, initTicketsPage } from './tickets'
 import { createAdminDashboardPage } from './admin'
+import { createSettingsPage } from './settings.ts'
+import { createProfilePage, initProfilePage } from './profile'
 
 const app = (() => {
   const el = document.querySelector<HTMLDivElement>('#app')
@@ -21,9 +24,12 @@ type Route =
   | 'login'
   | 'register'
   | 'dashboard'
+  | 'schedule'
   | 'resources'
+  | 'settings'
   | 'bookings'
   | 'tickets'
+  | 'profile'
   | 'admin'
 
 function getHashValue() {
@@ -35,9 +41,12 @@ function getRouteFromHash(): Route {
   if (raw === 'login') return 'login'
   if (raw === 'register') return 'register'
   if (raw === 'dashboard') return 'dashboard'
+  if (raw === 'schedule') return 'schedule'
   if (raw === 'resources') return 'resources'
+  if (raw === 'settings') return 'settings'
   if (raw === 'bookings') return 'bookings'
   if (raw === 'tickets') return 'tickets'
+  if (raw === 'profile') return 'profile'
   if (raw === 'admin' || raw === 'admin-dashboard') return 'admin'
   return 'home'
 }
@@ -45,10 +54,13 @@ function getRouteFromHash(): Route {
 function getPageHtml(route: Route) {
   if (route === 'login') return createLoginPage()
   if (route === 'register') return createRegisterPage()
-  if (route === 'dashboard') return createDashboardPage()
+  if (route === 'dashboard') return createHomePage()
+  if (route === 'schedule') return createSchedulePage()
   if (route === 'resources') return createResourcesPage()
+  if (route === 'settings') return createSettingsPage()
   if (route === 'bookings') return createBookingsPage()
   if (route === 'tickets') return createTicketsPage()
+  if (route === 'profile') return createProfilePage()
   if (route === 'admin') return createAdminDashboardPage()
   return createHomePage()
 }
@@ -58,6 +70,8 @@ function initPage(route: Route) {
   if (route === 'register') initRegisterPage()
   if (route === 'resources') initResourcesPage()
   if (route === 'bookings') initBookingsPage()
+  if (route === 'tickets') initTicketsPage()
+  if (route === 'profile') initProfilePage()
 }
 
 function render() {
@@ -80,4 +94,5 @@ function render() {
 
 window.addEventListener('hashchange', render)
 window.addEventListener('auth:changed', render)
+initTheme()
 render()

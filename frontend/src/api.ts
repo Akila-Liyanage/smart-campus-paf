@@ -35,12 +35,37 @@ async function requestJson<TResponse>(method: string, path: string, body?: unkno
   return payload as TResponse
 }
 
+async function requestForm<TResponse>(method: string, path: string, body: FormData): Promise<TResponse> {
+  const res = await fetch(`${getApiBase()}${path}`, {
+    method,
+    body,
+  })
+
+  const contentType = res.headers.get('content-type') || ''
+  const isJson = contentType.includes('application/json')
+  const payload = isJson ? await res.json().catch(() => null) : await res.text().catch(() => '')
+
+  if (!res.ok) {
+    const message =
+      (payload && typeof payload === 'object' && 'message' in payload && String((payload as any).message)) ||
+      (typeof payload === 'string' && payload) ||
+      `Request failed (${res.status})`
+    throw new Error(message)
+  }
+
+  return payload as TResponse
+}
+
 export async function getJson<TResponse>(path: string): Promise<TResponse> {
   return requestJson<TResponse>('GET', path)
 }
 
 export async function postJson<TResponse>(path: string, body: unknown): Promise<TResponse> {
   return requestJson<TResponse>('POST', path, body)
+}
+
+export async function postForm<TResponse>(path: string, body: FormData): Promise<TResponse> {
+  return requestForm<TResponse>('POST', path, body)
 }
 
 export async function putJson<TResponse>(path: string, body: unknown): Promise<TResponse> {

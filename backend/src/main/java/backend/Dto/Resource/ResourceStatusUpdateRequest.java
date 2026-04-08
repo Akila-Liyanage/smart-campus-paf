@@ -1,6 +1,6 @@
 package backend.Dto.Resource;
 
-import backend.Resources.ResourceStatus;
+import backend.Model.ResourceStatus;
 
 public class ResourceStatusUpdateRequest {
     private ResourceStatus status;

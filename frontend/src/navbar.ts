@@ -45,8 +45,7 @@ export function createNavbar() {
               ${navLink(current, 'dashboard', 'Dashboard')}
               ${navLink(current, 'schedule', 'Schedule')}
               ${navLink(current, 'resources', 'Resources')}
-              ${navLink(current, 'settings', 'Settings')}
-              ${isAuthed ? navLink(current, 'profile', 'Profile') : ''}
+              ${navLink(current, 'tickets', 'Tickets')}
             </nav>
 
             <div class="flex items-center gap-2 sm:gap-3">
@@ -91,8 +90,7 @@ export function createNavbar() {
               ${navLink(current, 'dashboard', 'Dashboard')}
               ${navLink(current, 'schedule', 'Schedule')}
               ${navLink(current, 'resources', 'Resources')}
-              ${navLink(current, 'settings', 'Settings')}
-              ${isAuthed ? navLink(current, 'profile', 'Profile') : ''}
+              ${navLink(current, 'tickets', 'Tickets')}
               ${
                 isAuthed
                   ? `

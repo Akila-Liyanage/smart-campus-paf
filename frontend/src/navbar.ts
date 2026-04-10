@@ -45,6 +45,7 @@ export function createNavbar() {
               ${navLink(current, 'dashboard', 'Dashboard')}
               ${navLink(current, 'schedule', 'Schedule')}
               ${navLink(current, 'resources', 'Resources')}
+              ${navLink(current, 'tickets', 'Tickets')}
               ${navLink(current, 'settings', 'Settings')}
               ${isAuthed ? navLink(current, 'profile', 'Profile') : ''}
             </nav>
@@ -91,6 +92,7 @@ export function createNavbar() {
               ${navLink(current, 'dashboard', 'Dashboard')}
               ${navLink(current, 'schedule', 'Schedule')}
               ${navLink(current, 'resources', 'Resources')}
+              ${navLink(current, 'tickets', 'Tickets')}
               ${navLink(current, 'settings', 'Settings')}
               ${isAuthed ? navLink(current, 'profile', 'Profile') : ''}
               ${

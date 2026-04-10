@@ -56,12 +56,12 @@ export function createNavbar() {
               ${
                 isAuthed
                   ? `
-                    <span class="hidden sm:inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold" style="background: color-mix(in srgb, var(--text) 6%, transparent); border: 1px solid var(--border); color: var(--text);">
+                    <a href="#profile" class="hidden sm:inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold" style="background: color-mix(in srgb, var(--text) 6%, transparent); border: 1px solid var(--border); color: var(--text);">
                       <span class="inline-flex h-6 w-6 items-center justify-center rounded-lg" style="background: var(--accent); color: var(--accent-contrast); font-weight: 900;">${escapeHtml(
                         displayName.charAt(0).toUpperCase()
                       )}</span>
                       <span class="max-w-[12rem] truncate">${escapeHtml(displayName)}</span>
-                    </span>
+                    </a>
                     <a id="nav-logout" href="#home" class="btn btn-outline px-3 py-2 text-xs sm:px-4 sm:py-2.5 sm:text-sm">Logout</a>
                   `
                   : `
@@ -95,9 +95,9 @@ export function createNavbar() {
                 isAuthed
                   ? `
                     <div class="pt-2 grid gap-2">
-                      <div class="rounded-xl px-3 py-2 text-sm font-bold" style="background: color-mix(in srgb, var(--text) 6%, transparent); border: 1px solid var(--border); color: var(--text);">
+                      <a href="#profile" class="rounded-xl px-3 py-2 text-sm font-bold" style="background: color-mix(in srgb, var(--text) 6%, transparent); border: 1px solid var(--border); color: var(--text);">
                         Signed in as <span class="font-black" style="color: var(--text);">${escapeHtml(displayName)}</span>
-                      </div>
+                      </a>
                       <a id="nav-logout-mobile" class="btn btn-outline" href="#home">Logout</a>
                     </div>
                   `

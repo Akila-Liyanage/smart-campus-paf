@@ -68,6 +68,9 @@ public class MaintenanceTicketController {
         if (isBlank(contact)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "contactNumber is required");
         }
+        if (!isValidPhone(contact)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid contactNumber (expected 9–15 digits)");
+        }
         if (isBlank(desc)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "description is required");
         }
@@ -80,7 +83,7 @@ public class MaintenanceTicketController {
         model.setPriority(priority);
         model.setStatus(MaintenanceTicketStatus.OPEN);
         model.setResourceLocation(location);
-        model.setContactNumber(contact);
+        model.setContactNumber(normalizePhone(contact));
         model.setDescription(desc);
         model.setAdminReply(null);
         model.setPhotoPath(null);
@@ -307,6 +310,21 @@ public class MaintenanceTicketController {
             case ".png", ".jpg", ".jpeg", ".gif", ".webp" -> ext;
             default -> "";
         };
+    }
+
+    private static String normalizePhone(String raw) {
+        String trimmed = normalize(raw);
+        if (trimmed == null) return null;
+        boolean hasPlus = trimmed.startsWith("+");
+        String digits = trimmed.replaceAll("\\D", "");
+        return hasPlus ? ("+" + digits) : digits;
+    }
+
+    private static boolean isValidPhone(String raw) {
+        String trimmed = normalize(raw);
+        if (isBlank(trimmed)) return false;
+        String digits = trimmed.replaceAll("\\D", "");
+        return digits.length() >= 9 && digits.length() <= 15;
     }
 
     private static boolean isBlank(String s) {

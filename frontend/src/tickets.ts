@@ -69,7 +69,16 @@ export function createTicketsPage() {
 
                   <div class="grid gap-2">
                     <label class="text-sm font-bold text-slate-200" for="tk-contact">Contact number</label>
-                    <input id="tk-contact" name="contactNumber" class="input" placeholder="e.g., 0771234567" required />
+                    <input
+                      id="tk-contact"
+                      name="contactNumber"
+                      class="input"
+                      type="tel"
+                      inputmode="tel"
+                      autocomplete="tel"
+                      placeholder="e.g., 0771234567 or +94771234567"
+                      required
+                    />
                   </div>
 
                   <div class="grid gap-2">
@@ -244,11 +253,18 @@ export function initTicketsPage() {
     const category = String(fd.get('category') || '').trim()
     const priority = String(fd.get('priority') || '').trim()
     const resourceLocation = String(fd.get('resourceLocation') || '').trim()
-    const contactNumber = String(fd.get('contactNumber') || '').trim()
+    const contactNumberRaw = String(fd.get('contactNumber') || '').trim()
     const description = String(fd.get('description') || '').trim()
 
-    if (!category || !priority || !resourceLocation || !contactNumber || !description) {
+    const contactNumber = normalizePhone(contactNumberRaw)
+    if (!category || !priority || !resourceLocation || !contactNumberRaw || !description) {
       createError.textContent = 'Please fill all required fields.'
+      createError.classList.remove('hidden')
+      return
+    }
+
+    if (!isValidPhone(contactNumberRaw)) {
+      createError.textContent = 'Please enter a valid contact number (9–15 digits).'
       createError.classList.remove('hidden')
       return
     }
@@ -280,6 +296,18 @@ export function initTicketsPage() {
   })
 
   void load()
+}
+
+function normalizePhone(raw: string) {
+  const trimmed = (raw || '').trim()
+  const hasPlus = trimmed.startsWith('+')
+  const digitsOnly = trimmed.replace(/\D/g, '')
+  return hasPlus ? `+${digitsOnly}` : digitsOnly
+}
+
+function isValidPhone(raw: string) {
+  const digits = String(raw || '').replace(/\D/g, '')
+  return digits.length >= 9 && digits.length <= 15
 }
 
 function renderTicketCard(t: MaintenanceTicketResponse, admin: boolean) {

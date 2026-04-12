@@ -1,6 +1,22 @@
 import { clearAuth, loadAuth } from './api'
 import { applyTheme, getTheme, toggleTheme } from './theme'
 
+const logoUrl = new URL('./assets/Nextlevel.website logo design.png', import.meta.url).href
+
+function getActiveHash() {
+  return (window.location.hash || '').replace('#', '').trim().toLowerCase() || 'home'
+}
+
+function isActive(current: string, route: string) {
+  if (route === 'dashboard') return current === 'dashboard' || current === 'home'
+  return current === route
+}
+
+function navLink(current: string, route: string, label: string) {
+  const active = isActive(current, route)
+  return `<a class="navlink ${active ? 'navlink-active' : ''}" href="#${route}">${label}</a>`
+}
+
 export function createNavbar() {
   const auth = loadAuth()
   const isAuthed = Boolean(auth && auth.success)
@@ -8,6 +24,7 @@ export function createNavbar() {
   const theme = getTheme()
   const toggleIcon = theme === 'dark' ? 'fa-sun' : 'fa-moon'
   const toggleLabel = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
+  const current = getActiveHash()
 
   return `
     <header class="fixed top-0 inset-x-0 z-50">
@@ -15,19 +32,20 @@ export function createNavbar() {
         <div class="mt-3 glass shadow-soft rounded-2xl">
           <div class="flex items-center justify-between px-4 py-3 sm:px-6">
             <a href="#home" class="flex items-center gap-3">
-              <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl" style="background: var(--accent); color: var(--accent-contrast); font-weight: 900;">CH</span>
+              <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl" style="background: color-mix(in srgb, var(--accent) 12%, transparent); border: 1px solid var(--border);">
+                <img src="${logoUrl}" alt="CampusHub" class="h-8 w-8 object-contain" />
+              </span>
               <div class="leading-tight">
                 <div class="text-sm font-black" style="color: var(--text);">CampusHub</div>
                 <div class="text-xs" style="color: var(--muted);">Your campus dashboard</div>
               </div>
             </a>
 
-            <nav class="hidden md:flex items-center gap-8 text-sm font-semibold" style="color: var(--muted);">
-              <a class="hover:opacity-100 transition-opacity" style="opacity: .9" href="#dashboard">Dashboard</a>
-              <a class="hover:opacity-100 transition-opacity" style="opacity: .9" href="#schedule">Schedule</a>
-              <a class="hover:opacity-100 transition-opacity" style="opacity: .9" href="#resources">Resources</a>
-              <a class="hover:opacity-100 transition-opacity" style="opacity: .9" href="#settings">Settings</a>
-              ${isAuthed ? `<a class="hover:opacity-100 transition-opacity" style="opacity: .9" href="#profile">Profile</a>` : ''}
+            <nav class="hidden md:flex items-center gap-2">
+              ${navLink(current, 'dashboard', 'Dashboard')}
+              ${navLink(current, 'schedule', 'Schedule')}
+              ${navLink(current, 'resources', 'Resources')}
+              ${navLink(current, 'tickets', 'Tickets')}
             </nav>
 
             <div class="flex items-center gap-2 sm:gap-3">
@@ -69,11 +87,10 @@ export function createNavbar() {
 
           <div id="nav-menu" class="md:hidden hidden px-4 py-3 sm:px-6" style="border-top: 1px solid var(--border);">
             <div class="grid gap-2 text-sm font-semibold" style="color: var(--muted);">
-              <a class="navlink" href="#dashboard">Dashboard</a>
-              <a class="navlink" href="#schedule">Schedule</a>
-              <a class="navlink" href="#resources">Resources</a>
-              <a class="navlink" href="#settings">Settings</a>
-              ${isAuthed ? `<a class="navlink" href="#profile">Profile</a>` : ''}
+              ${navLink(current, 'dashboard', 'Dashboard')}
+              ${navLink(current, 'schedule', 'Schedule')}
+              ${navLink(current, 'resources', 'Resources')}
+              ${navLink(current, 'tickets', 'Tickets')}
               ${
                 isAuthed
                   ? `

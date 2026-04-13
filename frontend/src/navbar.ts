@@ -1,6 +1,22 @@
 import { clearAuth, loadAuth } from './api'
 import { applyTheme, getTheme, toggleTheme } from './theme'
 
+const logoUrl = new URL('./assets/Nextlevel.website logo design.png', import.meta.url).href
+
+function getActiveHash() {
+  return (window.location.hash || '').replace('#', '').trim().toLowerCase() || 'home'
+}
+
+function isActive(current: string, route: string) {
+  if (route === 'dashboard') return current === 'dashboard' || current === 'home'
+  return current === route
+}
+
+function navLink(current: string, route: string, label: string) {
+  const active = isActive(current, route)
+  return `<a class="navlink ${active ? 'navlink-active' : ''}" href="#${route}">${label}</a>`
+}
+
 export function createNavbar() {
   const auth = loadAuth()
   const isAuthed = Boolean(auth && auth.success)
@@ -8,6 +24,7 @@ export function createNavbar() {
   const theme = getTheme()
   const toggleIcon = theme === 'dark' ? 'fa-sun' : 'fa-moon'
   const toggleLabel = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
+  const current = getActiveHash()
 
   return `
     <header class="fixed top-0 inset-x-0 z-50">
@@ -15,18 +32,20 @@ export function createNavbar() {
         <div class="mt-3 glass shadow-soft rounded-2xl">
           <div class="flex items-center justify-between px-4 py-3 sm:px-6">
             <a href="#home" class="flex items-center gap-3">
-              <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl" style="background: var(--accent); color: var(--accent-contrast); font-weight: 900;">CH</span>
+              <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl" style="background: color-mix(in srgb, var(--accent) 12%, transparent); border: 1px solid var(--border);">
+                <img src="${logoUrl}" alt="CampusHub" class="h-8 w-8 object-contain" />
+              </span>
               <div class="leading-tight">
                 <div class="text-sm font-black" style="color: var(--text);">CampusHub</div>
                 <div class="text-xs" style="color: var(--muted);">Your campus dashboard</div>
               </div>
             </a>
 
-            <nav class="hidden md:flex items-center gap-8 text-sm font-semibold" style="color: var(--muted);">
-              <a class="hover:opacity-100 transition-opacity" style="opacity: .9" href="#dashboard">Dashboard</a>
-              <a class="hover:opacity-100 transition-opacity" style="opacity: .9" href="#schedule">Schedule</a>
-              <a class="hover:opacity-100 transition-opacity" style="opacity: .9" href="#resources">Resources</a>
-              <a class="hover:opacity-100 transition-opacity" style="opacity: .9" href="#settings">Settings</a>
+            <nav class="hidden md:flex items-center gap-2">
+              ${navLink(current, 'dashboard', 'Dashboard')}
+              ${navLink(current, 'schedule', 'Schedule')}
+              ${navLink(current, 'resources', 'Resources')}
+              ${navLink(current, 'tickets', 'Tickets')}
             </nav>
 
             <div class="flex items-center gap-2 sm:gap-3">
@@ -37,12 +56,12 @@ export function createNavbar() {
               ${
                 isAuthed
                   ? `
-                    <span class="hidden sm:inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold" style="background: color-mix(in srgb, var(--text) 6%, transparent); border: 1px solid var(--border); color: var(--text);">
+                    <a href="#profile" class="hidden sm:inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold" style="background: color-mix(in srgb, var(--text) 6%, transparent); border: 1px solid var(--border); color: var(--text);">
                       <span class="inline-flex h-6 w-6 items-center justify-center rounded-lg" style="background: var(--accent); color: var(--accent-contrast); font-weight: 900;">${escapeHtml(
                         displayName.charAt(0).toUpperCase()
                       )}</span>
                       <span class="max-w-[12rem] truncate">${escapeHtml(displayName)}</span>
-                    </span>
+                    </a>
                     <a id="nav-logout" href="#home" class="btn btn-outline px-3 py-2 text-xs sm:px-4 sm:py-2.5 sm:text-sm">Logout</a>
                   `
                   : `
@@ -68,17 +87,17 @@ export function createNavbar() {
 
           <div id="nav-menu" class="md:hidden hidden px-4 py-3 sm:px-6" style="border-top: 1px solid var(--border);">
             <div class="grid gap-2 text-sm font-semibold" style="color: var(--muted);">
-              <a class="navlink" href="#dashboard">Dashboard</a>
-              <a class="navlink" href="#schedule">Schedule</a>
-              <a class="navlink" href="#resources">Resources</a>
-              <a class="navlink" href="#settings">Settings</a>
+              ${navLink(current, 'dashboard', 'Dashboard')}
+              ${navLink(current, 'schedule', 'Schedule')}
+              ${navLink(current, 'resources', 'Resources')}
+              ${navLink(current, 'tickets', 'Tickets')}
               ${
                 isAuthed
                   ? `
                     <div class="pt-2 grid gap-2">
-                      <div class="rounded-xl px-3 py-2 text-sm font-bold" style="background: color-mix(in srgb, var(--text) 6%, transparent); border: 1px solid var(--border); color: var(--text);">
+                      <a href="#profile" class="rounded-xl px-3 py-2 text-sm font-bold" style="background: color-mix(in srgb, var(--text) 6%, transparent); border: 1px solid var(--border); color: var(--text);">
                         Signed in as <span class="font-black" style="color: var(--text);">${escapeHtml(displayName)}</span>
-                      </div>
+                      </a>
                       <a id="nav-logout-mobile" class="btn btn-outline" href="#home">Logout</a>
                     </div>
                   `

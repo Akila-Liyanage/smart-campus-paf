@@ -4,6 +4,7 @@ export type AuthResponse = {
   userId?: number
   username?: string
   email?: string
+  role?: 'USER' | 'TECHNICIAN' | 'ADMIN'
 }
 
 function getApiBase() {
@@ -26,7 +27,38 @@ async function requestJson<TResponse>(method: string, path: string, body?: unkno
 
   if (!res.ok) {
     const message =
-      (payload && typeof payload === 'object' && 'message' in payload && String((payload as any).message)) ||
+      (payload &&
+        typeof payload === 'object' &&
+        (('message' in payload && String((payload as any).message)) ||
+          ('detail' in payload && String((payload as any).detail)) ||
+          ('error' in payload && String((payload as any).error)) ||
+          ('title' in payload && String((payload as any).title)))) ||
+      (typeof payload === 'string' && payload) ||
+      `Request failed (${res.status})`
+    throw new Error(message)
+  }
+
+  return payload as TResponse
+}
+
+async function requestForm<TResponse>(method: string, path: string, body: FormData): Promise<TResponse> {
+  const res = await fetch(`${getApiBase()}${path}`, {
+    method,
+    body,
+  })
+
+  const contentType = res.headers.get('content-type') || ''
+  const isJson = contentType.includes('application/json')
+  const payload = isJson ? await res.json().catch(() => null) : await res.text().catch(() => '')
+
+  if (!res.ok) {
+    const message =
+      (payload &&
+        typeof payload === 'object' &&
+        (('message' in payload && String((payload as any).message)) ||
+          ('detail' in payload && String((payload as any).detail)) ||
+          ('error' in payload && String((payload as any).error)) ||
+          ('title' in payload && String((payload as any).title)))) ||
       (typeof payload === 'string' && payload) ||
       `Request failed (${res.status})`
     throw new Error(message)
@@ -41,6 +73,10 @@ export async function getJson<TResponse>(path: string): Promise<TResponse> {
 
 export async function postJson<TResponse>(path: string, body: unknown): Promise<TResponse> {
   return requestJson<TResponse>('POST', path, body)
+}
+
+export async function postForm<TResponse>(path: string, body: FormData): Promise<TResponse> {
+  return requestForm<TResponse>('POST', path, body)
 }
 
 export async function putJson<TResponse>(path: string, body: unknown): Promise<TResponse> {

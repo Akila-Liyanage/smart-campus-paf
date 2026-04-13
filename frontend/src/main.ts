@@ -8,9 +8,11 @@ import { createRegisterPage, initRegisterPage } from './register'
 import { createSchedulePage } from './schedule.ts'
 import { createResourcesPage, initResourcesPage } from './resources'
 import { createBookingsPage, initBookingsPage } from './bookings'
-import { createTicketsPage } from './tickets'
-import { createAdminDashboardPage } from './admin'
+import { createTicketsPage, initTicketsPage } from './tickets'
+import { createAdminDashboardPage, initAdminDashboardPage } from './admin'
 import { createSettingsPage } from './settings.ts'
+import { createProfilePage, initProfilePage } from './profile'
+import { createTechnicianDashboardPage, initTechnicianDashboardPage } from './technician'
 
 const app = (() => {
   const el = document.querySelector<HTMLDivElement>('#app')
@@ -28,7 +30,9 @@ type Route =
   | 'settings'
   | 'bookings'
   | 'tickets'
+  | 'profile'
   | 'admin'
+  | 'technician'
 
 function getHashValue() {
   return (window.location.hash || '').replace('#', '').trim().toLowerCase()
@@ -44,7 +48,9 @@ function getRouteFromHash(): Route {
   if (raw === 'settings') return 'settings'
   if (raw === 'bookings') return 'bookings'
   if (raw === 'tickets') return 'tickets'
+  if (raw === 'profile') return 'profile'
   if (raw === 'admin' || raw === 'admin-dashboard') return 'admin'
+  if (raw === 'technician' || raw === 'technician-dashboard') return 'technician'
   return 'home'
 }
 
@@ -57,7 +63,9 @@ function getPageHtml(route: Route) {
   if (route === 'settings') return createSettingsPage()
   if (route === 'bookings') return createBookingsPage()
   if (route === 'tickets') return createTicketsPage()
+  if (route === 'profile') return createProfilePage()
   if (route === 'admin') return createAdminDashboardPage()
+  if (route === 'technician') return createTechnicianDashboardPage()
   return createHomePage()
 }
 
@@ -66,6 +74,10 @@ function initPage(route: Route) {
   if (route === 'register') initRegisterPage()
   if (route === 'resources') initResourcesPage()
   if (route === 'bookings') initBookingsPage()
+  if (route === 'tickets') initTicketsPage()
+  if (route === 'profile') initProfilePage()
+  if (route === 'admin') initAdminDashboardPage()
+  if (route === 'technician') initTechnicianDashboardPage()
 }
 
 function render() {

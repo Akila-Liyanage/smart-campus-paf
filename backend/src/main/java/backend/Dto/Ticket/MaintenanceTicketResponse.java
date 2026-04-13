@@ -20,6 +20,12 @@ public class MaintenanceTicketResponse {
 
     private String adminReply;
 
+    private Long assignedTechnicianId;
+    private String assignedTechnicianName;
+    private String assignedTechnicianEmail;
+
+    private String resolutionNotes;
+
     private boolean hasPhoto;
     private String photoOriginalName;
 
@@ -32,7 +38,10 @@ public class MaintenanceTicketResponse {
     public MaintenanceTicketResponse(Long id, Long userId, String username, String userEmail,
                                      MaintenanceCategory category, MaintenancePriority priority, MaintenanceTicketStatus status,
                                      String resourceLocation, String contactNumber, String description,
-                                     String adminReply, boolean hasPhoto, String photoOriginalName,
+                                     String adminReply,
+                                     Long assignedTechnicianId, String assignedTechnicianName, String assignedTechnicianEmail,
+                                     String resolutionNotes,
+                                     boolean hasPhoto, String photoOriginalName,
                                      String createdAt, String updatedAt) {
         this.id = id;
         this.userId = userId;
@@ -45,6 +54,10 @@ public class MaintenanceTicketResponse {
         this.contactNumber = contactNumber;
         this.description = description;
         this.adminReply = adminReply;
+        this.assignedTechnicianId = assignedTechnicianId;
+        this.assignedTechnicianName = assignedTechnicianName;
+        this.assignedTechnicianEmail = assignedTechnicianEmail;
+        this.resolutionNotes = resolutionNotes;
         this.hasPhoto = hasPhoto;
         this.photoOriginalName = photoOriginalName;
         this.createdAt = createdAt;
@@ -137,6 +150,38 @@ public class MaintenanceTicketResponse {
 
     public void setAdminReply(String adminReply) {
         this.adminReply = adminReply;
+    }
+
+    public Long getAssignedTechnicianId() {
+        return assignedTechnicianId;
+    }
+
+    public void setAssignedTechnicianId(Long assignedTechnicianId) {
+        this.assignedTechnicianId = assignedTechnicianId;
+    }
+
+    public String getAssignedTechnicianName() {
+        return assignedTechnicianName;
+    }
+
+    public void setAssignedTechnicianName(String assignedTechnicianName) {
+        this.assignedTechnicianName = assignedTechnicianName;
+    }
+
+    public String getAssignedTechnicianEmail() {
+        return assignedTechnicianEmail;
+    }
+
+    public void setAssignedTechnicianEmail(String assignedTechnicianEmail) {
+        this.assignedTechnicianEmail = assignedTechnicianEmail;
+    }
+
+    public String getResolutionNotes() {
+        return resolutionNotes;
+    }
+
+    public void setResolutionNotes(String resolutionNotes) {
+        this.resolutionNotes = resolutionNotes;
     }
 
     public boolean isHasPhoto() {

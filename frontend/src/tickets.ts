@@ -1,5 +1,6 @@
 import { getJson, loadAuth, patchJson, postForm } from './api'
 import { isAdminUser } from './admin'
+import { initTicketComments, renderCommentsShell } from './ticketComments'
 
 type MaintenanceCategory = 'ELECTRICAL' | 'PLUMBING' | 'IT_EQUIPMENT'
 type MaintenancePriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'
@@ -17,10 +18,23 @@ type MaintenanceTicketResponse = {
   contactNumber: string
   description: string
   adminReply: string | null
+
+  assignedTechnicianId: number | null
+  assignedTechnicianName: string | null
+  assignedTechnicianEmail: string | null
+
+  resolutionNotes: string | null
+
   hasPhoto: boolean
   photoOriginalName: string | null
   createdAt: string | null
   updatedAt: string | null
+}
+
+type TechnicianUser = {
+  id: number
+  username: string
+  email: string
 }
 
 export function createTicketsPage() {
@@ -69,7 +83,16 @@ export function createTicketsPage() {
 
                   <div class="grid gap-2">
                     <label class="text-sm font-bold text-slate-200" for="tk-contact">Contact number</label>
-                    <input id="tk-contact" name="contactNumber" class="input" placeholder="e.g., 0771234567" required />
+                    <input
+                      id="tk-contact"
+                      name="contactNumber"
+                      class="input"
+                      type="tel"
+                      inputmode="tel"
+                      autocomplete="tel"
+                      placeholder="e.g., 0771234567 or +94771234567"
+                      required
+                    />
                   </div>
 
                   <div class="grid gap-2">
@@ -141,7 +164,7 @@ export function createTicketsPage() {
 export function initTicketsPage() {
   const auth = loadAuth()
   const userId = auth?.userId || null
-  const admin = isAdminUser(auth, auth?.username || auth?.email || '')
+  const admin = auth?.role === 'ADMIN' || isAdminUser(auth, auth?.username || auth?.email || '')
 
   const warning = document.getElementById('tickets-auth-warning')
   const createForm = document.getElementById('ticket-create-form') as HTMLFormElement | null
@@ -179,9 +202,30 @@ export function initTicketsPage() {
   }
 
   const renderList = (items: MaintenanceTicketResponse[]) => {
-    listEl.innerHTML = items.map((t) => renderTicketCard(t, admin)).join('')
+    listEl.innerHTML = items.map((t) => renderTicketCard(t, admin, technicians)).join('')
     emptyEl.classList.toggle('hidden', items.length !== 0)
     wireTicketActions(listEl, admin, userId, load, showError)
+
+    if (userId) {
+      initTicketComments(
+        listEl,
+        items.map((t) => t.id),
+        userId,
+        admin,
+        showError
+      )
+    }
+  }
+
+  let technicians: TechnicianUser[] = []
+
+  const loadTechnicians = async () => {
+    if (!admin || !userId) return
+    try {
+      technicians = await getJson<TechnicianUser[]>(`/admin/technicians?adminUserId=${userId}`)
+    } catch {
+      technicians = []
+    }
   }
 
   const load = async () => {
@@ -207,6 +251,7 @@ export function initTicketsPage() {
     if (priority) params.set('priority', priority)
 
     try {
+      await loadTechnicians()
       const items = await getJson<MaintenanceTicketResponse[]>(`/maintenance-tickets?${params.toString()}`)
       renderList(items)
     } catch (e) {
@@ -244,11 +289,18 @@ export function initTicketsPage() {
     const category = String(fd.get('category') || '').trim()
     const priority = String(fd.get('priority') || '').trim()
     const resourceLocation = String(fd.get('resourceLocation') || '').trim()
-    const contactNumber = String(fd.get('contactNumber') || '').trim()
+    const contactNumberRaw = String(fd.get('contactNumber') || '').trim()
     const description = String(fd.get('description') || '').trim()
 
-    if (!category || !priority || !resourceLocation || !contactNumber || !description) {
+    const contactNumber = normalizePhone(contactNumberRaw)
+    if (!category || !priority || !resourceLocation || !contactNumberRaw || !description) {
       createError.textContent = 'Please fill all required fields.'
+      createError.classList.remove('hidden')
+      return
+    }
+
+    if (!isValidPhone(contactNumberRaw)) {
+      createError.textContent = 'Please enter a valid contact number (9–15 digits).'
       createError.classList.remove('hidden')
       return
     }
@@ -282,9 +334,32 @@ export function initTicketsPage() {
   void load()
 }
 
-function renderTicketCard(t: MaintenanceTicketResponse, admin: boolean) {
+function normalizePhone(raw: string) {
+  const trimmed = (raw || '').trim()
+  const hasPlus = trimmed.startsWith('+')
+  const digitsOnly = trimmed.replace(/\D/g, '')
+  return hasPlus ? `+${digitsOnly}` : digitsOnly
+}
+
+function isValidPhone(raw: string) {
+  const digits = String(raw || '').replace(/\D/g, '')
+  return digits.length >= 9 && digits.length <= 15
+}
+
+function renderTicketCard(t: MaintenanceTicketResponse, admin: boolean, technicians: TechnicianUser[] = []) {
   const who = admin ? `<div class="text-xs text-slate-400">From: <span class="text-slate-200 font-semibold">${escapeHtml(t.username || t.userEmail || String(t.userId))}</span></div>` : ''
   const reply = t.adminReply ? `<div class="mt-3 rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-sm text-slate-200"><div class="text-xs font-black text-slate-300">Admin reply</div><div class="mt-1">${escapeHtml(t.adminReply)}</div></div>` : ''
+  const technicianLine = t.assignedTechnicianId
+    ? `<div class="mt-2 text-xs text-slate-400">Assigned: <span class="text-slate-200 font-semibold">${escapeHtml(
+        t.assignedTechnicianName || t.assignedTechnicianEmail || String(t.assignedTechnicianId)
+      )}</span></div>`
+    : `<div class="mt-2 text-xs text-slate-400">Assigned: <span class="text-slate-200 font-semibold">Unassigned</span></div>`
+
+  const resolution = t.resolutionNotes
+    ? `<div class="mt-3 rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-sm text-slate-200"><div class="text-xs font-black text-slate-300">Resolution notes</div><div class="mt-1 whitespace-pre-wrap">${escapeHtml(
+        t.resolutionNotes
+      )}</div></div>`
+    : ''
   const photo = t.hasPhoto
     ? `<a class="mt-3 inline-flex items-center gap-2 text-sm font-black text-indigo-300 hover:text-indigo-200" href="${getApiBase()}/maintenance-tickets/${t.id}/photo" target="_blank" rel="noreferrer">View photo →</a>`
     : ''
@@ -305,6 +380,22 @@ function renderTicketCard(t: MaintenanceTicketResponse, admin: boolean) {
     ? `
       <div class="mt-4 grid gap-2">
         <textarea class="input" rows="3" data-reply-for="${t.id}" placeholder="Write an admin reply (optional)"></textarea>
+        <div class="grid gap-2">
+          <div class="text-xs font-black text-slate-300">Assign technician</div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select class="input" data-tech-for="${t.id}">
+              <option value="">Select technician...</option>
+              ${technicians
+                .map((u) => {
+                  const label = `${u.username || ''} (${u.email || ''})`.trim()
+                  const selected = t.assignedTechnicianId && u.id === t.assignedTechnicianId ? 'selected' : ''
+                  return `<option value="${u.id}" ${selected}>${escapeHtml(label)}</option>`
+                })
+                .join('')}
+            </select>
+            <button class="btn btn-outline" type="button" data-ticket-action="assign" data-ticket-id="${t.id}">Assign</button>
+          </div>
+        </div>
         <div class="flex flex-wrap gap-2">
           <button class="btn btn-outline" type="button" data-ticket-action="reply" data-ticket-id="${t.id}">Save reply</button>
           ${statusButtons}
@@ -314,12 +405,13 @@ function renderTicketCard(t: MaintenanceTicketResponse, admin: boolean) {
     : ''
 
   return `
-    <div class="card p-6 ring-soft">
+    <div class="card p-6 ring-soft" data-ticket-card-id="${t.id}">
       <div class="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <div class="text-sm font-black text-white">Ticket #${t.id}</div>
           <div class="mt-1 text-sm text-slate-300">${escapeHtml(prettyCategory(t.category))} • ${escapeHtml(t.priority)} • ${escapeHtml(t.resourceLocation)}</div>
           ${who}
+          ${technicianLine}
         </div>
         <div class="chip">${escapeHtml(t.status)}</div>
       </div>
@@ -327,8 +419,10 @@ function renderTicketCard(t: MaintenanceTicketResponse, admin: boolean) {
       <div class="mt-3 text-sm text-slate-200 whitespace-pre-wrap">${escapeHtml(t.description)}</div>
       <div class="mt-3 text-xs text-slate-400">Contact: <span class="text-slate-200 font-semibold">${escapeHtml(t.contactNumber)}</span></div>
       ${reply}
+      ${resolution}
       ${photo}
       ${adminActions}
+      ${renderCommentsShell(t.id)}
     </div>
   `
 }
@@ -383,6 +477,25 @@ function wireTicketActions(
         await onDone()
       } catch (err) {
         showError(err instanceof Error ? err.message : 'Failed to update status')
+      }
+    }
+
+    if (action === 'assign') {
+      const select = root.querySelector<HTMLSelectElement>(`select[data-tech-for="${ticketId}"]`)
+      const techId = Number(select?.value || '')
+      if (!techId) {
+        showError('Please select a technician.')
+        return
+      }
+
+      try {
+        await patchJson<MaintenanceTicketResponse>(
+          `/maintenance-tickets/${ticketId}/assign?adminUserId=${adminUserId}&technicianUserId=${techId}`,
+          {}
+        )
+        await onDone()
+      } catch (err) {
+        showError(err instanceof Error ? err.message : 'Failed to assign technician')
       }
     }
   })

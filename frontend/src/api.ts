@@ -4,6 +4,7 @@ export type AuthResponse = {
   userId?: number
   username?: string
   email?: string
+  role?: 'USER' | 'TECHNICIAN' | 'ADMIN'
 }
 
 function getApiBase() {
@@ -26,7 +27,12 @@ async function requestJson<TResponse>(method: string, path: string, body?: unkno
 
   if (!res.ok) {
     const message =
-      (payload && typeof payload === 'object' && 'message' in payload && String((payload as any).message)) ||
+      (payload &&
+        typeof payload === 'object' &&
+        (('message' in payload && String((payload as any).message)) ||
+          ('detail' in payload && String((payload as any).detail)) ||
+          ('error' in payload && String((payload as any).error)) ||
+          ('title' in payload && String((payload as any).title)))) ||
       (typeof payload === 'string' && payload) ||
       `Request failed (${res.status})`
     throw new Error(message)
@@ -47,7 +53,12 @@ async function requestForm<TResponse>(method: string, path: string, body: FormDa
 
   if (!res.ok) {
     const message =
-      (payload && typeof payload === 'object' && 'message' in payload && String((payload as any).message)) ||
+      (payload &&
+        typeof payload === 'object' &&
+        (('message' in payload && String((payload as any).message)) ||
+          ('detail' in payload && String((payload as any).detail)) ||
+          ('error' in payload && String((payload as any).error)) ||
+          ('title' in payload && String((payload as any).title)))) ||
       (typeof payload === 'string' && payload) ||
       `Request failed (${res.status})`
     throw new Error(message)

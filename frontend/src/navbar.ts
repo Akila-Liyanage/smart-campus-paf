@@ -32,8 +32,8 @@ export function createNavbar() {
         <div class="mt-3 glass shadow-soft rounded-2xl">
           <div class="flex items-center justify-between px-4 py-3 sm:px-6">
             <a href="#home" class="flex items-center gap-3">
-              <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl" style="background: color-mix(in srgb, var(--accent) 12%, transparent); border: 1px solid var(--border);">
-                <img src="${logoUrl}" alt="CampusHub" class="h-8 w-8 object-contain" />
+              <span class="inline-flex h-10 items-center justify-center rounded-xl px-2 max-w-[10rem]" style="background: color-mix(in srgb, var(--accent) 12%, transparent); border: 1px solid var(--border);">
+                <img src="${logoUrl}" alt="CampusHub" class="h-8 w-auto object-contain" />
               </span>
               <div class="leading-tight">
                 <div class="text-sm font-black" style="color: var(--text);">CampusHub</div>

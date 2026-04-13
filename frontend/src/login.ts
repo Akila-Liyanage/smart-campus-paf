@@ -155,7 +155,9 @@ export function initLoginPage() {
       saveAuth(auth)
       showSuccess(auth.message || 'Login successful')
       setTimeout(() => {
-        if (isAdminUser(auth, usernameOrEmail)) {
+        if (auth.role === 'TECHNICIAN') {
+          window.location.hash = '#technician'
+        } else if (auth.role === 'ADMIN' || isAdminUser(auth, usernameOrEmail)) {
           window.location.hash = '#admin'
         } else {
           window.location.hash = '#home'

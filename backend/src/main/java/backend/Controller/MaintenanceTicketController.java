@@ -106,24 +106,34 @@ public class MaintenanceTicketController {
     @GetMapping("/maintenance-tickets")
     public List<MaintenanceTicketResponse> list(
             @RequestParam(value = "admin", required = false, defaultValue = "false") boolean admin,
+            @RequestParam(value = "technician", required = false, defaultValue = "false") boolean technician,
             @RequestParam(value = "userId", required = false) Long userId,
             @RequestParam(value = "status", required = false) MaintenanceTicketStatus status,
             @RequestParam(value = "category", required = false) MaintenanceCategory category,
             @RequestParam(value = "priority", required = false) MaintenancePriority priority
     ) {
-        if (!admin && userId == null) {
+        if (admin && technician) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose either admin=true or technician=true");
+        }
+
+        if (!admin && !technician && userId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "userId is required for non-admin view");
         }
 
         Specification<MaintenanceTicketModel> spec = (root, query, cb) -> cb.conjunction();
 
-        if (!admin) {
+        if (!admin && !technician) {
             spec = spec.and((root, query, cb) -> cb.equal(root.get("user").get("id"), userId));
-        } else {
+        } else if (admin) {
             if (userId == null) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "userId is required for admin view");
             }
             requireAdmin(userId);
+        } else {
+            if (userId == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "userId is required for technician view");
+            }
+            requireTechnician(userId);
         }
 
         if (status != null) {
@@ -137,6 +147,32 @@ public class MaintenanceTicketController {
         }
 
         return ticketRepository.findAll(spec).stream().map(this::toResponse).toList();
+    }
+
+    // Technician updates ticket (status only, limited transitions)
+    @PatchMapping("/maintenance-tickets/{id}/technician")
+    public MaintenanceTicketResponse technicianUpdate(
+            @PathVariable Long id,
+            @RequestParam("technicianUserId") Long technicianUserId,
+            @RequestBody MaintenanceTicketActionRequest req
+    ) {
+        requireTechnician(technicianUserId);
+
+        MaintenanceTicketModel model = ticketRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ticket not found"));
+
+        if (req == null || req.getStatus() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "status is required");
+        }
+
+        MaintenanceTicketStatus next = req.getStatus();
+        if (!isValidTechnicianTransition(model.getStatus(), next)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid status transition for technician: " + model.getStatus() + " → " + next);
+        }
+
+        model.setStatus(next);
+        model.setUpdatedAt(Instant.now());
+        return toResponse(ticketRepository.save(model));
     }
 
     // Admin updates ticket (status and/or reply)
@@ -276,6 +312,30 @@ public class MaintenanceTicketController {
         if (!isAdmin) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Admin access required");
         }
+    }
+
+    private void requireTechnician(Long technicianUserId) {
+        if (technicianUserId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "technicianUserId is required");
+        }
+
+        UserModel user = userRepository.findById(technicianUserId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+
+        if (user.getRole() != UserRole.TECHNICIAN) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Technician access required");
+        }
+    }
+
+    private boolean isValidTechnicianTransition(MaintenanceTicketStatus from, MaintenanceTicketStatus to) {
+        if (from == null || to == null) return false;
+        if (from == to) return true;
+
+        return switch (from) {
+            case OPEN -> to == MaintenanceTicketStatus.IN_PROGRESS;
+            case IN_PROGRESS -> to == MaintenanceTicketStatus.RESOLVED;
+            default -> false;
+        };
     }
 
     private MaintenanceTicketResponse toResponse(MaintenanceTicketModel t) {

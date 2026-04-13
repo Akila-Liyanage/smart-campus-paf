@@ -1,4 +1,5 @@
 import { getJson, loadAuth, patchJson } from './api'
+import { initTicketComments, renderCommentsShell } from './ticketComments'
 
 type MaintenanceTicketStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED' | 'REJECTED'
 
@@ -11,6 +12,7 @@ type MaintenanceTicketResponse = {
   contactNumber: string
   description: string
   adminReply: string | null
+  resolutionNotes: string | null
   hasPhoto: boolean
   photoOriginalName: string | null
   createdAt: string | null
@@ -77,6 +79,14 @@ export function initTechnicianDashboardPage() {
     listEl.innerHTML = items.map(renderTicket).join('')
     emptyEl.classList.toggle('hidden', items.length !== 0)
 
+    initTicketComments(
+      listEl,
+      items.map((t) => t.id),
+      technicianUserId,
+      false,
+      showError
+    )
+
     if (listEl.dataset.techWired === '1') return
     listEl.dataset.techWired = '1'
     listEl.addEventListener('click', async (e) => {
@@ -84,15 +94,32 @@ export function initTechnicianDashboardPage() {
       if (!btn) return
 
       const ticketId = Number(btn.dataset.ticketId || '')
+      if (!ticketId) return
+
+      const notesEl = listEl.querySelector<HTMLTextAreaElement>(`textarea[data-notes-for="${ticketId}"]`)
+      const notes = (notesEl?.value || '').trim()
+
+      const action = String(btn.dataset.techAction || '')
       const next = String(btn.dataset.nextStatus || '').trim() as MaintenanceTicketStatus
-      if (!ticketId || !next) return
 
       btn.disabled = true
       try {
-        await patchJson(`/maintenance-tickets/${ticketId}/technician?technicianUserId=${technicianUserId}`, {
-          status: next,
-          adminReply: null,
-        })
+        if (action === 'status') {
+          if (!next) return
+          await patchJson(`/maintenance-tickets/${ticketId}/technician?technicianUserId=${technicianUserId}`, {
+            status: next,
+            adminReply: null,
+            resolutionNotes: notes || null,
+          })
+        }
+
+        if (action === 'notes') {
+          await patchJson(`/maintenance-tickets/${ticketId}/technician?technicianUserId=${technicianUserId}`, {
+            status: null,
+            adminReply: null,
+            resolutionNotes: notes || null,
+          })
+        }
         await load()
       } catch (err) {
         showError(err instanceof Error ? err.message : 'Failed to update ticket')
@@ -131,6 +158,8 @@ function renderTicket(t: MaintenanceTicketResponse) {
     )
     .join('')
 
+  const notesValue = t.resolutionNotes ? escapeHtml(t.resolutionNotes) : ''
+
   return `
     <div class="card p-6 ring-soft">
       <div class="flex items-start justify-between gap-4 flex-wrap">
@@ -144,9 +173,19 @@ function renderTicket(t: MaintenanceTicketResponse) {
       <div class="mt-3 text-sm text-slate-200 whitespace-pre-wrap">${escapeHtml(t.description)}</div>
       <div class="mt-3 text-xs text-slate-400">Contact: <span class="text-slate-200 font-semibold">${escapeHtml(t.contactNumber)}</span></div>
 
+      <div class="mt-4 grid gap-2">
+        <div class="text-xs font-black text-slate-300">Resolution notes</div>
+        <textarea class="input" rows="3" data-notes-for="${t.id}" placeholder="Add resolution notes...">${notesValue}</textarea>
+        <div class="flex justify-end">
+          <button class="btn btn-primary" type="button" data-tech-action="notes" data-ticket-id="${t.id}">Save notes</button>
+        </div>
+      </div>
+
       <div class="mt-4 flex flex-wrap gap-2">
         ${actions || '<div class="text-xs text-slate-400">No actions available.</div>'}
       </div>
+
+      ${renderCommentsShell(t.id)}
     </div>
   `
 }

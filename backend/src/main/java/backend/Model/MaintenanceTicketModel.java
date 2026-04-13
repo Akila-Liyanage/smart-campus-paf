@@ -39,6 +39,12 @@ public class MaintenanceTicketModel {
     @Column(length = 1000)
     private String adminReply;
 
+    @ManyToOne(optional = true)
+    private UserModel assignedTechnician;
+
+    @Column(length = 2000)
+    private String resolutionNotes;
+
     @Column(length = 500)
     private String photoPath;
 
@@ -124,6 +130,22 @@ public class MaintenanceTicketModel {
 
     public void setAdminReply(String adminReply) {
         this.adminReply = adminReply;
+    }
+
+    public UserModel getAssignedTechnician() {
+        return assignedTechnician;
+    }
+
+    public void setAssignedTechnician(UserModel assignedTechnician) {
+        this.assignedTechnician = assignedTechnician;
+    }
+
+    public String getResolutionNotes() {
+        return resolutionNotes;
+    }
+
+    public void setResolutionNotes(String resolutionNotes) {
+        this.resolutionNotes = resolutionNotes;
     }
 
     public String getPhotoPath() {

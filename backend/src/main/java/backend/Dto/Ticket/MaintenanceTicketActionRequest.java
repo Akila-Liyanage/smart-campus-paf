@@ -5,6 +5,7 @@ import backend.Model.MaintenanceTicketStatus;
 public class MaintenanceTicketActionRequest {
     private MaintenanceTicketStatus status;
     private String adminReply;
+    private String resolutionNotes;
 
     public MaintenanceTicketActionRequest() {
     }
@@ -23,5 +24,13 @@ public class MaintenanceTicketActionRequest {
 
     public void setAdminReply(String adminReply) {
         this.adminReply = adminReply;
+    }
+
+    public String getResolutionNotes() {
+        return resolutionNotes;
+    }
+
+    public void setResolutionNotes(String resolutionNotes) {
+        this.resolutionNotes = resolutionNotes;
     }
 }

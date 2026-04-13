@@ -1,8 +1,12 @@
 package backend.Controller;
 
 import backend.Dto.Ticket.MaintenanceTicketActionRequest;
+import backend.Dto.Ticket.MaintenanceTicketCommentCreateRequest;
+import backend.Dto.Ticket.MaintenanceTicketCommentResponse;
+import backend.Dto.Ticket.MaintenanceTicketCommentUpdateRequest;
 import backend.Dto.Ticket.MaintenanceTicketResponse;
 import backend.Model.*;
+import backend.Repository.MaintenanceTicketCommentRepository;
 import backend.Repository.MaintenanceTicketRepository;
 import backend.Repository.UserRepository;
 import org.springframework.core.io.Resource;
@@ -33,10 +37,12 @@ import java.util.List;
 public class MaintenanceTicketController {
 
     private final MaintenanceTicketRepository ticketRepository;
+    private final MaintenanceTicketCommentRepository commentRepository;
     private final UserRepository userRepository;
 
-    public MaintenanceTicketController(MaintenanceTicketRepository ticketRepository, UserRepository userRepository) {
+    public MaintenanceTicketController(MaintenanceTicketRepository ticketRepository, MaintenanceTicketCommentRepository commentRepository, UserRepository userRepository) {
         this.ticketRepository = ticketRepository;
+        this.commentRepository = commentRepository;
         this.userRepository = userRepository;
     }
 
@@ -86,6 +92,8 @@ public class MaintenanceTicketController {
         model.setContactNumber(normalizePhone(contact));
         model.setDescription(desc);
         model.setAdminReply(null);
+        model.setAssignedTechnician(null);
+        model.setResolutionNotes(null);
         model.setPhotoPath(null);
         model.setPhotoOriginalName(null);
         model.setCreatedAt(now);
@@ -134,6 +142,7 @@ public class MaintenanceTicketController {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "userId is required for technician view");
             }
             requireTechnician(userId);
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("assignedTechnician").get("id"), userId));
         }
 
         if (status != null) {
@@ -161,16 +170,37 @@ public class MaintenanceTicketController {
         MaintenanceTicketModel model = ticketRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ticket not found"));
 
-        if (req == null || req.getStatus() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "status is required");
+        if (model.getAssignedTechnician() == null || model.getAssignedTechnician().getId() == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Ticket is not assigned to a technician");
+        }
+        if (!model.getAssignedTechnician().getId().equals(technicianUserId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Ticket is assigned to another technician");
         }
 
-        MaintenanceTicketStatus next = req.getStatus();
-        if (!isValidTechnicianTransition(model.getStatus(), next)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid status transition for technician: " + model.getStatus() + " → " + next);
+        if (req == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "body is required");
         }
 
-        model.setStatus(next);
+        String notes = normalize(req.getResolutionNotes());
+        if (notes != null && notes.length() > 2000) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "resolutionNotes is too long");
+        }
+        if (req.getResolutionNotes() != null) {
+            model.setResolutionNotes(notes);
+        }
+
+        if (req.getStatus() != null) {
+            MaintenanceTicketStatus next = req.getStatus();
+            if (!isValidTechnicianTransition(model.getStatus(), next)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid status transition for technician: " + model.getStatus() + " → " + next);
+            }
+            model.setStatus(next);
+        }
+
+        if (req.getStatus() == null && req.getResolutionNotes() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "status or resolutionNotes is required");
+        }
+
         model.setUpdatedAt(Instant.now());
         return toResponse(ticketRepository.save(model));
     }
@@ -196,6 +226,11 @@ public class MaintenanceTicketController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "adminReply is too long");
         }
 
+        String notes = normalize(req.getResolutionNotes());
+        if (notes != null && notes.length() > 2000) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "resolutionNotes is too long");
+        }
+
         if (req.getStatus() != null) {
             MaintenanceTicketStatus next = req.getStatus();
             if (!isValidTransition(model.getStatus(), next)) {
@@ -208,6 +243,37 @@ public class MaintenanceTicketController {
             model.setAdminReply(reply);
         }
 
+        if (req.getResolutionNotes() != null) {
+            model.setResolutionNotes(notes);
+        }
+
+        model.setUpdatedAt(Instant.now());
+        return toResponse(ticketRepository.save(model));
+    }
+
+    // Admin assigns a technician to a ticket
+    @PatchMapping("/maintenance-tickets/{id}/assign")
+    public MaintenanceTicketResponse assignTechnician(
+            @PathVariable Long id,
+            @RequestParam("adminUserId") Long adminUserId,
+            @RequestParam("technicianUserId") Long technicianUserId
+    ) {
+        requireAdmin(adminUserId);
+
+        if (technicianUserId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "technicianUserId is required");
+        }
+
+        UserModel tech = userRepository.findById(technicianUserId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Technician not found"));
+        if (tech.getRole() != UserRole.TECHNICIAN) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "User is not a technician");
+        }
+
+        MaintenanceTicketModel model = ticketRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ticket not found"));
+
+        model.setAssignedTechnician(tech);
         model.setUpdatedAt(Instant.now());
         return toResponse(ticketRepository.save(model));
     }
@@ -251,6 +317,130 @@ public class MaintenanceTicketController {
                 .contentType(MediaType.parseMediaType(contentType))
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + downloadName.replaceAll("\\\"", "") + "\"")
                 .body(resource);
+    }
+
+    // List comments for a ticket (ticket owner, assigned technician, or admin)
+    @GetMapping("/maintenance-tickets/{id}/comments")
+    public List<MaintenanceTicketCommentResponse> listComments(
+            @PathVariable Long id,
+            @RequestParam("userId") Long userId
+    ) {
+        MaintenanceTicketModel ticket = ticketRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ticket not found"));
+
+        UserModel viewer = requireUser(userId);
+        requireTicketAccess(ticket, viewer);
+
+        return commentRepository.findByTicketIdOrderByCreatedAtAsc(id)
+                .stream()
+                .map(this::toCommentResponse)
+                .toList();
+    }
+
+    // Add a comment (ticket owner, assigned technician, or admin)
+    @PostMapping("/maintenance-tickets/{id}/comments")
+    public MaintenanceTicketCommentResponse addComment(
+            @PathVariable Long id,
+            @RequestParam("userId") Long userId,
+            @RequestBody MaintenanceTicketCommentCreateRequest req
+    ) {
+        MaintenanceTicketModel ticket = ticketRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ticket not found"));
+
+        UserModel author = requireUser(userId);
+        requireTicketAccess(ticket, author);
+
+        if (req == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "body is required");
+        }
+
+        String body = normalize(req.getBody());
+        if (isBlank(body)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "body is required");
+        }
+        if (body.length() > 2000) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "body is too long");
+        }
+
+        Instant now = Instant.now();
+        MaintenanceTicketCommentModel c = new MaintenanceTicketCommentModel();
+        c.setTicket(ticket);
+        c.setAuthor(author);
+        c.setBody(body);
+        c.setCreatedAt(now);
+        c.setUpdatedAt(now);
+
+        return toCommentResponse(commentRepository.save(c));
+    }
+
+    // Edit a comment (owner or admin)
+    @PutMapping("/maintenance-tickets/{ticketId}/comments/{commentId}")
+    public MaintenanceTicketCommentResponse updateComment(
+            @PathVariable Long ticketId,
+            @PathVariable Long commentId,
+            @RequestParam("userId") Long userId,
+            @RequestBody MaintenanceTicketCommentUpdateRequest req
+    ) {
+        MaintenanceTicketModel ticket = ticketRepository.findById(ticketId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ticket not found"));
+
+        UserModel viewer = requireUser(userId);
+        requireTicketAccess(ticket, viewer);
+
+        MaintenanceTicketCommentModel comment = commentRepository.findById(commentId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Comment not found"));
+
+        if (comment.getTicket() == null || comment.getTicket().getId() == null || !comment.getTicket().getId().equals(ticketId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Comment does not belong to this ticket");
+        }
+
+        if (!isAdminUser(viewer) && (comment.getAuthor() == null || comment.getAuthor().getId() == null || !comment.getAuthor().getId().equals(userId))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only edit your own comments");
+        }
+
+        if (req == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "body is required");
+        }
+
+        String body = normalize(req.getBody());
+        if (isBlank(body)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "body is required");
+        }
+        if (body.length() > 2000) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "body is too long");
+        }
+
+        comment.setBody(body);
+        comment.setUpdatedAt(Instant.now());
+        return toCommentResponse(commentRepository.save(comment));
+    }
+
+    // Delete a comment (owner or admin)
+    @DeleteMapping("/maintenance-tickets/{ticketId}/comments/{commentId}")
+    public ResponseEntity<Void> deleteComment(
+            @PathVariable Long ticketId,
+            @PathVariable Long commentId,
+            @RequestParam("userId") Long userId
+    ) {
+        MaintenanceTicketModel ticket = ticketRepository.findById(ticketId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ticket not found"));
+
+        UserModel viewer = requireUser(userId);
+        requireTicketAccess(ticket, viewer);
+
+        MaintenanceTicketCommentModel comment = commentRepository.findById(commentId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Comment not found"));
+
+        if (comment.getTicket() == null || comment.getTicket().getId() == null || !comment.getTicket().getId().equals(ticketId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Comment does not belong to this ticket");
+        }
+
+        if (!isAdminUser(viewer) && (comment.getAuthor() == null || comment.getAuthor().getId() == null || !comment.getAuthor().getId().equals(userId))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only delete your own comments");
+        }
+
+        commentRepository.delete(comment);
+        return ResponseEntity.noContent().build();
     }
 
     private void savePhoto(MaintenanceTicketModel model, MultipartFile photo) {
@@ -307,7 +497,7 @@ public class MaintenanceTicketController {
 
         String u = user.getUsername() == null ? "" : user.getUsername().trim().toLowerCase();
         String e = user.getEmail() == null ? "" : user.getEmail().trim().toLowerCase();
-        boolean isAdmin = "admin".equals(u) || "admin@campus.com".equals(e);
+        boolean isAdmin = user.getRole() == UserRole.ADMIN || "admin".equals(u) || "admin@campus.com".equals(e);
 
         if (!isAdmin) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Admin access required");
@@ -327,6 +517,53 @@ public class MaintenanceTicketController {
         }
     }
 
+    private UserModel requireUser(Long userId) {
+        if (userId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "userId is required");
+        }
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+    }
+
+    private boolean isAdminUser(UserModel user) {
+        if (user == null) return false;
+        if (user.getRole() == UserRole.ADMIN) return true;
+        String u = user.getUsername() == null ? "" : user.getUsername().trim().toLowerCase();
+        String e = user.getEmail() == null ? "" : user.getEmail().trim().toLowerCase();
+        return "admin".equals(u) || "admin@campus.com".equals(e);
+    }
+
+    private void requireTicketAccess(MaintenanceTicketModel ticket, UserModel viewer) {
+        if (ticket == null || viewer == null || viewer.getId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid request");
+        }
+
+        if (isAdminUser(viewer)) return;
+        if (ticket.getUser() != null && ticket.getUser().getId() != null && ticket.getUser().getId().equals(viewer.getId())) return;
+        if (ticket.getAssignedTechnician() != null && ticket.getAssignedTechnician().getId() != null && ticket.getAssignedTechnician().getId().equals(viewer.getId())) return;
+
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
+    }
+
+    private MaintenanceTicketCommentResponse toCommentResponse(MaintenanceTicketCommentModel c) {
+        Long ticketId = c.getTicket() == null ? null : c.getTicket().getId();
+        UserModel author = c.getAuthor();
+        Long authorId = author == null ? null : author.getId();
+        String authorName = author == null ? null : author.getUsername();
+        String authorEmail = author == null ? null : author.getEmail();
+
+        return new MaintenanceTicketCommentResponse(
+                c.getId(),
+                ticketId,
+                authorId,
+                authorName,
+                authorEmail,
+                c.getBody(),
+                c.getCreatedAt() == null ? null : c.getCreatedAt().toString(),
+                c.getUpdatedAt() == null ? null : c.getUpdatedAt().toString()
+        );
+    }
+
     private boolean isValidTechnicianTransition(MaintenanceTicketStatus from, MaintenanceTicketStatus to) {
         if (from == null || to == null) return false;
         if (from == to) return true;
@@ -340,6 +577,10 @@ public class MaintenanceTicketController {
 
     private MaintenanceTicketResponse toResponse(MaintenanceTicketModel t) {
         boolean hasPhoto = !isBlank(t.getPhotoPath());
+        UserModel tech = t.getAssignedTechnician();
+        Long techId = tech == null ? null : tech.getId();
+        String techName = tech == null ? null : tech.getUsername();
+        String techEmail = tech == null ? null : tech.getEmail();
         return new MaintenanceTicketResponse(
                 t.getId(),
                 t.getUser().getId(),
@@ -352,6 +593,10 @@ public class MaintenanceTicketController {
                 t.getContactNumber(),
                 t.getDescription(),
                 t.getAdminReply(),
+            techId,
+            techName,
+            techEmail,
+            t.getResolutionNotes(),
                 hasPhoto,
                 t.getPhotoOriginalName(),
                 t.getCreatedAt() == null ? null : t.getCreatedAt().toString(),

@@ -1,4 +1,4 @@
-import { getJson, loadAuth, postJson, type AuthResponse } from './api'
+import { clearAuth, getJson, loadAuth, postJson, type AuthResponse } from './api'
 
 type AdminCheck = {
   isAdmin: boolean
@@ -48,90 +48,118 @@ export function createAdminDashboardPage() {
   return `
     <main class="pt-24">
       <section class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        <div class="glass shadow-soft rounded-3xl p-8 sm:p-10">
-          <div class="flex items-start justify-between gap-6 flex-wrap">
-            <div>
-              <div class="inline-flex items-center gap-2 rounded-full bg-indigo-600 px-3 py-1 text-xs font-black uppercase tracking-widest text-white">Admin Dashboard</div>
-              <h1 class="mt-5 text-3xl sm:text-4xl font-black tracking-tight text-white">Welcome, ${escapeHtml(displayName)}</h1>
-              <p class="mt-3 text-slate-300 leading-relaxed max-w-2xl">
-                Manage students, assets, bookings, and support tickets.
-              </p>
-            </div>
-            <div class="flex gap-2">
-              <a class="btn btn-outline" href="#dashboard">Student View</a>
-              <a class="btn btn-primary" href="#resources">View Resources</a>
-            </div>
-          </div>
+        <div class="grid gap-6 lg:grid-cols-[18rem_1fr] items-start">
+          <aside class="card p-6 ring-soft">
+            <div class="text-sm font-black text-white">Next Level Admin</div>
+            <div class="mt-1 text-xs text-slate-400">Signed in as <span class="font-semibold text-slate-200">${escapeHtml(
+              displayName
+            )}</span></div>
 
-          <div class="mt-8 flex flex-wrap gap-2">
-            <button class="btn btn-outline" type="button" data-admin-tab="overview">Overview</button>
-            <button class="btn btn-outline" type="button" data-admin-tab="technicians">Technicians</button>
-          </div>
-
-          <div id="admin-tab-overview" class="mt-10">
-            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              ${metricCard('Users', 'Manage student accounts', 'Open', '#dashboard')}
-              ${metricCard('Facilities', 'Assets & facilities inventory', 'Open', '#resources')}
-              ${metricCard('Bookings', 'Approve or review bookings', 'Open', '#bookings')}
-              ${metricCard('Tickets', 'Handle support requests', 'Open', '#tickets')}
+            <div class="mt-6 grid gap-2">
+              <a class="btn btn-outline w-full flex items-center justify-between" href="#resources">
+                <span>Facilities</span>
+                <span aria-hidden="true">→</span>
+              </a>
+              <a class="btn btn-outline w-full flex items-center justify-between" href="#bookings">
+                <span>Booking</span>
+                <span aria-hidden="true">→</span>
+              </a>
+              <a class="btn btn-outline w-full flex items-center justify-between" href="#tickets">
+                <span>Tickets</span>
+                <span aria-hidden="true">→</span>
+              </a>
             </div>
 
-            <div class="mt-8 grid gap-4 lg:grid-cols-2">
-              ${panel(
-                'Quick actions',
-                `<div class="grid gap-3">
-                  <a class="btn btn-outline w-full" href="#resources">Add / update facility</a>
-                  <a class="btn btn-outline w-full" href="#tickets">Review new tickets</a>
-                  <a class="btn btn-outline w-full" href="#bookings">View pending bookings</a>
-                </div>`
-              )}
-              ${panel(
-                'System status',
-                `<div class="grid gap-3 text-sm text-slate-300">
-                  <div class="flex items-center justify-between card p-4 ring-soft"><span>API Base</span><span class="font-black text-slate-100">http://localhost:8080</span></div>
-                  <div class="flex items-center justify-between card p-4 ring-soft"><span>Mode</span><span class="font-black text-slate-100">Admin</span></div>
-                </div>`
-              )}
+            <div class="mt-6 pt-6" style="border-top: 1px solid var(--border);">
+              <button id="admin-logout" class="btn btn-outline w-full" type="button">Logout</button>
             </div>
-          </div>
+          </aside>
 
-          <div id="admin-tab-technicians" class="hidden mt-10">
-            <div class="grid gap-4 lg:grid-cols-2">
-              ${panel(
-                'Add technician',
-                `
-                  <form id="admin-tech-form" class="grid gap-3">
-                    <div class="grid gap-2">
-                      <label class="text-sm font-bold text-slate-200" for="tech-username">Username</label>
-                      <input id="tech-username" name="username" class="input" placeholder="e.g., tech01" required />
+          <div class="glass shadow-soft rounded-3xl p-8 sm:p-10">
+            <div class="flex items-start justify-between gap-6 flex-wrap">
+              <div>
+                <div class="inline-flex items-center gap-2 rounded-full bg-indigo-600 px-3 py-1 text-xs font-black uppercase tracking-widest text-white">Admin Dashboard</div>
+                <h1 class="mt-5 text-3xl sm:text-4xl font-black tracking-tight text-white">Welcome, ${escapeHtml(displayName)}</h1>
+                <p class="mt-3 text-slate-300 leading-relaxed max-w-2xl">
+                  Manage students, assets, bookings, and support tickets.
+                </p>
+              </div>
+              <div class="flex gap-2">
+                <a class="btn btn-outline" href="#dashboard">Student View</a>
+                <a class="btn btn-primary" href="#resources">View Resources</a>
+              </div>
+            </div>
+
+            <div class="mt-8 flex flex-wrap gap-2">
+              <button class="btn btn-outline" type="button" data-admin-tab="overview">Overview</button>
+              <button class="btn btn-outline" type="button" data-admin-tab="technicians">Technicians</button>
+            </div>
+
+            <div id="admin-tab-overview" class="mt-10">
+              <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                ${metricCard('Users', 'Manage student accounts', 'Open', '#dashboard')}
+                ${metricCard('Facilities', 'Assets & facilities inventory', 'Open', '#resources')}
+                ${metricCard('Bookings', 'Approve or review bookings', 'Open', '#bookings')}
+                ${metricCard('Tickets', 'Handle support requests', 'Open', '#tickets')}
+              </div>
+
+              <div class="mt-8 grid gap-4 lg:grid-cols-2">
+                ${panel(
+                  'Quick actions',
+                  `<div class="grid gap-3">
+                    <a class="btn btn-outline w-full" href="#resources">Add / update facility</a>
+                    <a class="btn btn-outline w-full" href="#tickets">Review new tickets</a>
+                    <a class="btn btn-outline w-full" href="#bookings">View pending bookings</a>
+                  </div>`
+                )}
+                ${panel(
+                  'System status',
+                  `<div class="grid gap-3 text-sm text-slate-300">
+                    <div class="flex items-center justify-between card p-4 ring-soft"><span>API Base</span><span class="font-black text-slate-100">http://localhost:8080</span></div>
+                    <div class="flex items-center justify-between card p-4 ring-soft"><span>Mode</span><span class="font-black text-slate-100">Admin</span></div>
+                  </div>`
+                )}
+              </div>
+            </div>
+
+            <div id="admin-tab-technicians" class="hidden mt-10">
+              <div class="grid gap-4 lg:grid-cols-2">
+                ${panel(
+                  'Add technician',
+                  `
+                    <form id="admin-tech-form" class="grid gap-3">
+                      <div class="grid gap-2">
+                        <label class="text-sm font-bold text-slate-200" for="tech-username">Username</label>
+                        <input id="tech-username" name="username" class="input" placeholder="e.g., tech01" required />
+                      </div>
+                      <div class="grid gap-2">
+                        <label class="text-sm font-bold text-slate-200" for="tech-email">Email</label>
+                        <input id="tech-email" name="email" class="input" type="email" placeholder="e.g., tech01@campus.com" required />
+                      </div>
+                      <div class="grid gap-2">
+                        <label class="text-sm font-bold text-slate-200" for="tech-password">Password</label>
+                        <input id="tech-password" name="password" class="input" type="password" placeholder="Set a password" required />
+                      </div>
+
+                      <div id="admin-tech-error" class="hidden rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800"></div>
+                      <div id="admin-tech-success" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800"></div>
+
+                      <button id="admin-tech-submit" class="btn btn-primary" type="submit">Create technician</button>
+                    </form>
+                  `
+                )}
+                ${panel(
+                  'Technicians',
+                  `
+                    <div class="flex items-center justify-between gap-3">
+                      <div class="text-sm text-slate-300">Registered technician accounts</div>
+                      <button id="admin-tech-refresh" class="btn btn-outline" type="button">Refresh</button>
                     </div>
-                    <div class="grid gap-2">
-                      <label class="text-sm font-bold text-slate-200" for="tech-email">Email</label>
-                      <input id="tech-email" name="email" class="input" type="email" placeholder="e.g., tech01@campus.com" required />
-                    </div>
-                    <div class="grid gap-2">
-                      <label class="text-sm font-bold text-slate-200" for="tech-password">Password</label>
-                      <input id="tech-password" name="password" class="input" type="password" placeholder="Set a password" required />
-                    </div>
-
-                    <div id="admin-tech-error" class="hidden rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800"></div>
-                    <div id="admin-tech-success" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800"></div>
-
-                    <button id="admin-tech-submit" class="btn btn-primary" type="submit">Create technician</button>
-                  </form>
-                `
-              )}
-              ${panel(
-                'Technicians',
-                `
-                  <div class="flex items-center justify-between gap-3">
-                    <div class="text-sm text-slate-300">Registered technician accounts</div>
-                    <button id="admin-tech-refresh" class="btn btn-outline" type="button">Refresh</button>
-                  </div>
-                  <div id="admin-tech-list" class="mt-4 grid gap-2"></div>
-                  <div id="admin-tech-empty" class="hidden mt-4 text-sm text-slate-300">No technicians found.</div>
-                `
-              )}
+                    <div id="admin-tech-list" class="mt-4 grid gap-2"></div>
+                    <div id="admin-tech-empty" class="hidden mt-4 text-sm text-slate-300">No technicians found.</div>
+                  `
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -193,6 +221,13 @@ export function initAdminDashboardPage() {
 
   const overview = document.getElementById('admin-tab-overview')
   const technicians = document.getElementById('admin-tab-technicians')
+
+  const logoutBtn = document.getElementById('admin-logout') as HTMLButtonElement | null
+  logoutBtn?.addEventListener('click', () => {
+    clearAuth()
+    window.dispatchEvent(new Event('auth:changed'))
+    window.location.hash = '#home'
+  })
 
   const tabButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-admin-tab]'))
   const setTab = (tab: 'overview' | 'technicians') => {

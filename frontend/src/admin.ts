@@ -480,9 +480,9 @@ export function createAdminDashboardPage() {
                   <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-300 flex items-center justify-center">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
                   </div>
-                  <div>
-                    <div id="admin-stat-total-resources" class="text-2xl font-black text-white leading-none" aria-live="polite">0</div>
-                    <div class="mt-1 text-sm text-slate-300">Total Resources</div>
+                  <div class="flex flex-col justify-center min-w-0">
+                    <div id="admin-stat-total-resources" class="text-2xl font-black text-white leading-none tabular-nums tracking-tight" aria-live="polite">0</div>
+                    <div class="mt-1 text-sm text-slate-300 truncate">Total Resources</div>
                   </div>
                 </div>
 
@@ -490,9 +490,9 @@ export function createAdminDashboardPage() {
                   <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
                   </div>
-                  <div>
-                    <div id="admin-stat-available-now" class="text-2xl font-black text-white leading-none" aria-live="polite">0</div>
-                    <div class="mt-1 text-sm text-slate-300">Available Now</div>
+                  <div class="flex flex-col justify-center min-w-0">
+                    <div id="admin-stat-available-now" class="text-2xl font-black text-white leading-none tabular-nums tracking-tight" aria-live="polite">0</div>
+                    <div class="mt-1 text-sm text-slate-300 truncate">Available Now</div>
                   </div>
                 </div>
 
@@ -500,9 +500,9 @@ export function createAdminDashboardPage() {
                   <div class="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-300 flex items-center justify-center">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                   </div>
-                  <div>
-                    <div id="admin-stat-pending-bookings" class="text-2xl font-black text-white leading-none" aria-live="polite">0</div>
-                    <div class="mt-1 text-sm text-slate-300">Pending Bookings</div>
+                  <div class="flex flex-col justify-center min-w-0">
+                    <div id="admin-stat-pending-bookings" class="text-2xl font-black text-white leading-none tabular-nums tracking-tight" aria-live="polite">0</div>
+                    <div class="mt-1 text-sm text-slate-300 truncate">Pending Bookings</div>
                   </div>
                 </div>
 
@@ -510,9 +510,9 @@ export function createAdminDashboardPage() {
                   <div class="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-300 flex items-center justify-center">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/><path d="M6 9h12"/><path d="M6 15h12"/></svg>
                   </div>
-                  <div>
-                    <div id="admin-stat-open-tickets" class="text-2xl font-black text-white leading-none" aria-live="polite">0</div>
-                    <div class="mt-1 text-sm text-slate-300">Open Tickets</div>
+                  <div class="flex flex-col justify-center min-w-0">
+                    <div id="admin-stat-open-tickets" class="text-2xl font-black text-white leading-none tabular-nums tracking-tight" aria-live="polite">0</div>
+                    <div class="mt-1 text-sm text-slate-300 truncate">Open Tickets</div>
                   </div>
                 </div>
               </div>

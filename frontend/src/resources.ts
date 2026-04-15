@@ -1,5 +1,10 @@
-import { deleteJson, getJson, loadAuth, patchJson, postJson, putJson } from './api'
-import { isAdminUser } from './admin'
+import { deleteJson, getJson, loadAuth, patchJson, postJson, putJson, type AuthResponse } from './api'
+
+function isAdminAccount(auth: AuthResponse | null) {
+  const username = (auth?.username || '').trim().toLowerCase()
+  const email = (auth?.email || '').trim().toLowerCase()
+  return auth?.role === 'ADMIN' || username === 'admin' || email === 'admin@campus.com'
+}
 
 type ResourceType = 'LECTURE_HALL' | 'LAB' | 'MEETING_ROOM' | 'EQUIPMENT'
 type ResourceStatus = 'ACTIVE' | 'OUT_OF_SERVICE'
@@ -110,16 +115,6 @@ export function createResourcesPage() {
           </form>
         </div>
 
-        <div id="resource-readonly-panel" class="hidden mb-10 card p-4 border border-indigo-500/30 bg-indigo-500/5 flex flex-col sm:flex-row items-start sm:items-center gap-4">
-          <div class="p-2 bg-indigo-500/20 rounded-lg text-indigo-400 shrink-0">
-             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-          </div>
-          <div>
-            <div class="text-sm font-bold text-indigo-100 mb-0.5">Read-Only Mode</div>
-            <div class="text-xs text-indigo-200/80">You can browse the catalogue, but only administrators can add or modify resources.</div>
-          </div>
-        </div>
-
         <!-- Filter Bar -->
         <div class="mb-8 card p-4 ring-soft flex flex-col lg:flex-row gap-3 items-center justify-between bg-slate-800/80">
           <form id="resource-filter-form" class="flex flex-col sm:flex-row flex-wrap lg:flex-nowrap gap-3 w-full items-center">
@@ -177,18 +172,20 @@ export function initResourcesPage() {
   if (!listEl || !emptyEl || !errorEl || !filterForm || !createForm || !createErrorEl || !createSuccessEl || !createSubmit || !editCancel) return
 
   const auth = loadAuth()
-  const isAdmin = isAdminUser(auth)
+  const isAdmin = isAdminAccount(auth)
   const adminUserId = isAdmin && typeof auth?.userId === 'number' ? auth.userId : null
   const canManage = adminUserId !== null
 
   const adminPanel = document.getElementById('resource-admin-panel')
   const readonlyPanel = document.getElementById('resource-readonly-panel')
 
+  // Hide the read-only banner message (requested).
+  // Non-admin users can still browse, but won't see the banner.
+  readonlyPanel?.classList.add('hidden')
+
   if (!canManage) {
     adminPanel?.classList.add('hidden')
-    readonlyPanel?.classList.remove('hidden')
   } else {
-    readonlyPanel?.classList.add('hidden')
     adminPanel?.classList.remove('hidden')
   }
 
@@ -326,7 +323,7 @@ export function initResourcesPage() {
     if (!canManage || adminUserId === null) return
 
     createSubmit.disabled = true
-    createSubmit.textContent = 'Saving…'
+    createSubmit.textContent = 'Savingï¿½'
 
     const adminQs = `?adminUserId=${encodeURIComponent(String(adminUserId))}`
 
@@ -393,9 +390,9 @@ function statusBadge(status: ResourceStatus) {
 }
 
 function renderRow(r: ResourceResponse, canManage: boolean) {
-  const cap = r.capacity === null || r.capacity === undefined ? '—' : `${r.capacity} pax`
-  const windowText = r.availabilityStart && r.availabilityEnd ? `${r.availabilityStart} – ${r.availabilityEnd}` : '—'
-  const days = r.availabilityDays ? r.availabilityDays : '—'
+  const cap = r.capacity === null || r.capacity === undefined ? 'ï¿½' : `${r.capacity} pax`
+  const windowText = r.availabilityStart && r.availabilityEnd ? `${r.availabilityStart} ï¿½ ${r.availabilityEnd}` : 'ï¿½'
+  const days = r.availabilityDays ? r.availabilityDays : 'ï¿½'
   
   return `
     <div class="card overflow-hidden flex flex-col hover:-translate-y-1 transition-all duration-300 ring-soft border-t-0 bg-slate-800/80 group">
@@ -435,7 +432,7 @@ function renderRow(r: ResourceResponse, canManage: boolean) {
 
       ${canManage ? `
         <div class="px-3 py-2 bg-slate-900 border-t border-slate-700/50 flex items-center justify-between gap-3 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-          <select class="input !py-1 !px-2 !text-[11px] bg-slate-800 flex-1 border-none shadow-none text-slate-300" data-action="status" data-id="${r.id}">
+          <select class="input py-1! px-2! text-[11px]! bg-slate-800 flex-1 border-none shadow-none text-slate-300" data-action="status" data-id="${r.id}">
              <option value="ACTIVE" ${r.status === 'ACTIVE' ? 'selected' : ''}>Set Active</option>
              <option value="OUT_OF_SERVICE" ${r.status === 'OUT_OF_SERVICE' ? 'selected' : ''}>Set Offline</option>
           </select>

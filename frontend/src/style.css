@@ -129,6 +129,10 @@
   html[data-theme='light'] [class~='bg-slate-900'] {
     background-color: var(--card) !important;
   }
+  /* Footer: in light mode use the page background (no dark overlay) */
+  html[data-theme='light'] [class~='bg-slate-950/40'] {
+    background-color: transparent !important;
+  }
 
   /* ── Light-mode: resources page dark surfaces ── */
   html[data-theme='light'] [class~='bg-slate-800'],

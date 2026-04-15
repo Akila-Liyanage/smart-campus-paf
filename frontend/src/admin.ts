@@ -584,16 +584,6 @@ export function createAdminDashboardPage() {
   `
 }
 
-function metricCard(title: string, desc: string, action: string, href: string) {
-  return `
-    <a href="${href}" class="card p-6 ring-soft hover:bg-white/10 transition-colors">
-      <div class="text-sm font-black text-white">${title}</div>
-      <div class="mt-2 text-sm text-slate-300">${desc}</div>
-      <div class="mt-4 inline-flex text-xs font-black text-indigo-300">${action} →</div>
-    </a>
-  `
-}
-
 function panel(title: string, innerHtml: string) {
   return `
     <div class="card p-6 ring-soft">

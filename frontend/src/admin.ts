@@ -1,4 +1,4 @@
-import { getJson, loadAuth, postJson, type AuthResponse } from './api'
+import { clearAuth, getJson, loadAuth, postJson, type AuthResponse } from './api'
 
 type AdminCheck = {
   isAdmin: boolean
@@ -10,8 +10,6 @@ function getAdminCheck(): AdminCheck {
   const username = (auth?.username || '').trim().toLowerCase()
   const email = (auth?.email || '').trim().toLowerCase()
 
-  // NOTE: Backend currently returns no role.
-  // Adjust these rules to match your real admin identity.
   const isAdmin = auth?.role === 'ADMIN' || username === 'admin' || email === 'admin@campus.com'
   const displayName = (auth?.username || auth?.email || 'Admin').trim()
 
@@ -36,8 +34,7 @@ export function createAdminDashboardPage() {
               <a class="btn btn-outline" href="#dashboard">Back to Dashboard</a>
             </div>
             <div class="mt-6 text-xs text-slate-400">
-              Admin rule is currently: username <span class="font-semibold text-slate-200">admin</span> OR email <span class="font-semibold text-slate-200">admin@campus.com</span>.
-              You can change this in <span class="font-semibold text-slate-200">src/admin.ts</span>.
+              Admin rule: username <span class="font-semibold text-slate-200">admin</span> OR email <span class="font-semibold text-slate-200">admin@campus.com</span>.
             </div>
           </div>
         </section>
@@ -45,95 +42,482 @@ export function createAdminDashboardPage() {
     `
   }
 
+  const initials = displayName.slice(0, 2).toUpperCase()
+
   return `
+    <style>
+      /* ══════════════════════════════════════════
+         NEXT-LEVEL ADMIN SIDEBAR
+      ══════════════════════════════════════════ */
+
+      .admin-layout {
+        display: grid;
+        gap: 1.5rem;
+        align-items: start;
+      }
+      @media (min-width: 1024px) {
+        .admin-layout {
+          grid-template-columns: 17rem 1fr;
+        }
+      }
+
+      /* ── Sidebar shell ── */
+      .admin-sidebar {
+        position: sticky;
+        top: 6.5rem;
+        border-radius: 24px;
+        background: linear-gradient(
+          160deg,
+          color-mix(in srgb, var(--card) 94%, var(--accent)) 0%,
+          var(--card) 60%
+        );
+        border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+        box-shadow:
+          0 0 0 1px color-mix(in srgb, var(--accent) 8%, transparent) inset,
+          0 28px 72px rgba(0, 0, 0, 0.5),
+          0 4px 8px rgba(0, 0, 0, 0.3);
+        overflow: hidden;
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+      }
+
+      /* Animated rainbow top strip */
+      .admin-sidebar::before {
+        content: '';
+        display: block;
+        height: 3px;
+        background: linear-gradient(90deg,
+          #6366f1, #818cf8, #a78bfa, #c084fc, #818cf8, #6366f1
+        );
+        background-size: 300% 100%;
+        animation: adminGlow 5s linear infinite;
+      }
+      @keyframes adminGlow {
+        0%   { background-position: 0% 50%; }
+        100% { background-position: 300% 50%; }
+      }
+
+      .admin-sidebar-body {
+        padding: 1.25rem 0.875rem 0.875rem;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* ── User card ── */
+      .admin-user-card {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem 0.875rem;
+        border-radius: 16px;
+        background: color-mix(in srgb, var(--accent) 9%, transparent);
+        border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border));
+        margin-bottom: 1.25rem;
+      }
+      .admin-avatar {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #6366f1 0%, #a78bfa 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.875rem;
+        font-weight: 900;
+        color: #fff;
+        letter-spacing: 0.04em;
+        flex-shrink: 0;
+        box-shadow:
+          0 0 0 2px color-mix(in srgb, #6366f1 35%, transparent),
+          0 4px 12px color-mix(in srgb, #6366f1 30%, transparent);
+      }
+      .admin-user-info { min-width: 0; }
+      .admin-user-name {
+        font-size: 0.8125rem;
+        font-weight: 800;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .admin-role-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        margin-top: 0.2rem;
+        font-size: 0.625rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #818cf8;
+        background: color-mix(in srgb, #6366f1 12%, transparent);
+        border: 1px solid color-mix(in srgb, #6366f1 28%, transparent);
+        border-radius: 99px;
+        padding: 0.1rem 0.55rem;
+      }
+      .admin-role-dot {
+        width: 5px; height: 5px;
+        border-radius: 50%;
+        background: #6366f1;
+        box-shadow: 0 0 4px #6366f1;
+        animation: pulseDot 2s ease-in-out infinite;
+      }
+      @keyframes pulseDot {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50%       { opacity: 0.5; transform: scale(0.7); }
+      }
+
+      /* ── Section label ── */
+      .admin-nav-group {
+        font-size: 0.6rem;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: color-mix(in srgb, var(--text) 32%, transparent);
+        padding: 0 0.5rem;
+        margin: 1rem 0 0.4rem;
+      }
+      .admin-nav-group:first-of-type {
+        margin-top: 0;
+      }
+
+      /* ── Nav item ── */
+      .admin-nav-item {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.68rem 0.875rem;
+        border-radius: 13px;
+        text-decoration: none;
+        cursor: pointer;
+        font-size: 0.8125rem;
+        font-weight: 700;
+        color: color-mix(in srgb, var(--text) 65%, transparent);
+        border: 1px solid transparent;
+        margin-bottom: 2px;
+        transition:
+          background 180ms ease,
+          color 180ms ease,
+          border-color 180ms ease,
+          transform 180ms ease,
+          box-shadow 180ms ease;
+        user-select: none;
+      }
+      .admin-nav-item:hover {
+        background: color-mix(in srgb, var(--text) 6%, transparent);
+        color: var(--text);
+        transform: translateX(4px);
+      }
+      .admin-nav-item.active {
+        color: var(--text);
+        background: color-mix(in srgb, #6366f1 16%, transparent);
+        border-color: color-mix(in srgb, #6366f1 30%, var(--border));
+        box-shadow:
+          0 0 0 1px color-mix(in srgb, #6366f1 18%, transparent) inset,
+          0 4px 16px color-mix(in srgb, #6366f1 12%, transparent);
+      }
+      /* Left accent pill for active state */
+      .admin-nav-item.active::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 22%;
+        height: 56%;
+        width: 3px;
+        border-radius: 0 3px 3px 0;
+        background: linear-gradient(180deg, #6366f1, #a78bfa);
+        box-shadow: 0 0 10px #6366f1;
+      }
+
+      /* ── Nav icon ── */
+      .admin-nav-icon {
+        width: 1.1rem;
+        height: 1.1rem;
+        flex-shrink: 0;
+        stroke: color-mix(in srgb, var(--text) 45%, transparent);
+        transition: stroke 180ms ease, filter 180ms ease;
+      }
+      .admin-nav-item:hover .admin-nav-icon {
+        stroke: #818cf8;
+      }
+      .admin-nav-item.active .admin-nav-icon {
+        stroke: #818cf8;
+        filter: drop-shadow(0 0 5px color-mix(in srgb, #6366f1 70%, transparent));
+      }
+
+      /* ── Chevron ── */
+      .admin-nav-chevron {
+        margin-left: auto;
+        width: 0.9rem;
+        height: 0.9rem;
+        flex-shrink: 0;
+        stroke: color-mix(in srgb, var(--text) 22%, transparent);
+        transition: stroke 180ms ease, transform 180ms ease;
+      }
+      .admin-nav-item:hover .admin-nav-chevron { stroke: #818cf8; transform: translateX(2px); }
+      .admin-nav-item.active .admin-nav-chevron { stroke: #818cf8; transform: translateX(2px); }
+
+      /* ── Pill badge ── */
+      .admin-nav-badge {
+        margin-left: auto;
+        font-size: 0.575rem;
+        font-weight: 900;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        padding: 0.2em 0.55em;
+        border-radius: 99px;
+        background: linear-gradient(135deg, #6366f1, #818cf8);
+        color: #fff;
+        box-shadow: 0 0 8px color-mix(in srgb, #6366f1 50%, transparent);
+        animation: badgePop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+      }
+      @keyframes badgePop {
+        from { transform: scale(0); opacity: 0; }
+        to   { transform: scale(1); opacity: 1; }
+      }
+
+      /* ── Divider ── */
+      .admin-sidebar-sep {
+        height: 1px;
+        margin: 1rem 0.25rem;
+        background: linear-gradient(90deg,
+          transparent,
+          var(--border) 30%,
+          color-mix(in srgb, var(--accent) 20%, var(--border)) 50%,
+          var(--border) 70%,
+          transparent
+        );
+      }
+
+      /* ── Logout button ── */
+      .admin-logout-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        width: 100%;
+        padding: 0.68rem 0.875rem;
+        border-radius: 13px;
+        background: color-mix(in srgb, #ef4444 7%, transparent);
+        border: 1px solid color-mix(in srgb, #ef4444 20%, transparent);
+        color: #f87171;
+        font-size: 0.8125rem;
+        font-weight: 700;
+        cursor: pointer;
+        text-align: left;
+        transition:
+          background 180ms ease,
+          border-color 180ms ease,
+          transform 180ms ease,
+          box-shadow 180ms ease,
+          color 180ms ease;
+      }
+      .admin-logout-btn:hover {
+        background: color-mix(in srgb, #ef4444 15%, transparent);
+        border-color: color-mix(in srgb, #ef4444 35%, transparent);
+        transform: translateX(4px);
+        box-shadow: 0 0 14px color-mix(in srgb, #ef4444 18%, transparent);
+        color: #fca5a5;
+      }
+      .admin-logout-icon {
+        width: 1.1rem;
+        height: 1.1rem;
+        stroke: currentColor;
+        flex-shrink: 0;
+      }
+      .admin-logout-chevron {
+        margin-left: auto;
+        width: 0.9rem;
+        height: 0.9rem;
+        stroke: color-mix(in srgb, #ef4444 45%, transparent);
+        transition: transform 180ms ease, stroke 180ms ease;
+      }
+      .admin-logout-btn:hover .admin-logout-chevron {
+        transform: translateX(3px);
+        stroke: #f87171;
+      }
+    </style>
+
     <main class="pt-24">
       <section class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        <div class="glass shadow-soft rounded-3xl p-8 sm:p-10">
-          <div class="flex items-start justify-between gap-6 flex-wrap">
-            <div>
-              <div class="inline-flex items-center gap-2 rounded-full bg-indigo-600 px-3 py-1 text-xs font-black uppercase tracking-widest text-white">Admin Dashboard</div>
-              <h1 class="mt-5 text-3xl sm:text-4xl font-black tracking-tight text-white">Welcome, ${escapeHtml(displayName)}</h1>
-              <p class="mt-3 text-slate-300 leading-relaxed max-w-2xl">
-                Manage students, assets, bookings, and support tickets.
-              </p>
-            </div>
-            <div class="flex gap-2">
-              <a class="btn btn-outline" href="#dashboard">Student View</a>
-              <a class="btn btn-primary" href="#resources">View Resources</a>
-            </div>
-          </div>
+        <div class="admin-layout">
 
-          <div class="mt-8 flex flex-wrap gap-2">
-            <button class="btn btn-outline" type="button" data-admin-tab="overview">Overview</button>
-            <button class="btn btn-outline" type="button" data-admin-tab="technicians">Technicians</button>
-          </div>
+          <!-- ══ NEXT-LEVEL SIDEBAR ══ -->
+          <aside class="admin-sidebar">
+            <div class="admin-sidebar-body">
 
-          <div id="admin-tab-overview" class="mt-10">
-            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              ${metricCard('Users', 'Manage student accounts', 'Open', '#dashboard')}
-              ${metricCard('Facilities', 'Assets & facilities inventory', 'Open', '#resources')}
-              ${metricCard('Bookings', 'Approve or review bookings', 'Open', '#bookings')}
-              ${metricCard('Tickets', 'Handle support requests', 'Open', '#tickets')}
-            </div>
-
-            <div class="mt-8 grid gap-4 lg:grid-cols-2">
-              ${panel(
-                'Quick actions',
-                `<div class="grid gap-3">
-                  <a class="btn btn-outline w-full" href="#resources">Add / update facility</a>
-                  <a class="btn btn-outline w-full" href="#tickets">Review new tickets</a>
-                  <a class="btn btn-outline w-full" href="#bookings">View pending bookings</a>
-                </div>`
-              )}
-              ${panel(
-                'System status',
-                `<div class="grid gap-3 text-sm text-slate-300">
-                  <div class="flex items-center justify-between card p-4 ring-soft"><span>API Base</span><span class="font-black text-slate-100">http://localhost:8080</span></div>
-                  <div class="flex items-center justify-between card p-4 ring-soft"><span>Mode</span><span class="font-black text-slate-100">Admin</span></div>
-                </div>`
-              )}
-            </div>
-          </div>
-
-          <div id="admin-tab-technicians" class="hidden mt-10">
-            <div class="grid gap-4 lg:grid-cols-2">
-              ${panel(
-                'Add technician',
-                `
-                  <form id="admin-tech-form" class="grid gap-3">
-                    <div class="grid gap-2">
-                      <label class="text-sm font-bold text-slate-200" for="tech-username">Username</label>
-                      <input id="tech-username" name="username" class="input" placeholder="e.g., tech01" required />
-                    </div>
-                    <div class="grid gap-2">
-                      <label class="text-sm font-bold text-slate-200" for="tech-email">Email</label>
-                      <input id="tech-email" name="email" class="input" type="email" placeholder="e.g., tech01@campus.com" required />
-                    </div>
-                    <div class="grid gap-2">
-                      <label class="text-sm font-bold text-slate-200" for="tech-password">Password</label>
-                      <input id="tech-password" name="password" class="input" type="password" placeholder="Set a password" required />
-                    </div>
-
-                    <div id="admin-tech-error" class="hidden rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800"></div>
-                    <div id="admin-tech-success" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800"></div>
-
-                    <button id="admin-tech-submit" class="btn btn-primary" type="submit">Create technician</button>
-                  </form>
-                `
-              )}
-              ${panel(
-                'Technicians',
-                `
-                  <div class="flex items-center justify-between gap-3">
-                    <div class="text-sm text-slate-300">Registered technician accounts</div>
-                    <button id="admin-tech-refresh" class="btn btn-outline" type="button">Refresh</button>
+              <!-- User Card -->
+              <div class="admin-user-card">
+                <div class="admin-avatar">${escapeHtml(initials)}</div>
+                <div class="admin-user-info">
+                  <div class="admin-user-name">${escapeHtml(displayName)}</div>
+                  <div class="admin-role-badge">
+                    <span class="admin-role-dot"></span>
+                    Administrator
                   </div>
-                  <div id="admin-tech-list" class="mt-4 grid gap-2"></div>
-                  <div id="admin-tech-empty" class="hidden mt-4 text-sm text-slate-300">No technicians found.</div>
-                `
-              )}
+                </div>
+              </div>
+
+              <!-- Group: Main -->
+              <div class="admin-nav-group">Main</div>
+
+              <a class="admin-nav-item active" href="#admin" data-admin-nav="overview">
+                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+                  <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                  <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+                  <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+                </svg>
+                Overview
+                <svg class="admin-nav-chevron" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </a>
+
+              <a class="admin-nav-item" href="#admin" data-admin-nav="technicians">
+                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                  <circle cx="9" cy="7" r="4"/>
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+                Technicians
+                <svg class="admin-nav-chevron" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </a>
+
+              <!-- Group: Management -->
+              <div class="admin-nav-group">Management</div>
+
+              <a class="admin-nav-item" href="#resources">
+                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                  <polyline points="9 22 9 12 15 12 15 22"/>
+                </svg>
+                Facilities
+                <svg class="admin-nav-chevron" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </a>
+
+              <a class="admin-nav-item" href="#bookings">
+                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                  <line x1="16" y1="2" x2="16" y2="6"/>
+                  <line x1="8" y1="2" x2="8" y2="6"/>
+                  <line x1="3" y1="10" x2="21" y2="10"/>
+                </svg>
+                Booking
+                <span class="admin-nav-badge">New</span>
+              </a>
+
+              <a class="admin-nav-item" href="#tickets">
+                <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M15 5v2M15 11v2M15 17v2M5 5h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7a2 2 0 0 1 2-2z"/>
+                </svg>
+                Tickets
+                <svg class="admin-nav-chevron" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </a>
+
+              <!-- Separator -->
+              <div class="admin-sidebar-sep"></div>
+
+              <!-- Logout -->
+              <button id="admin-logout" class="admin-logout-btn" type="button">
+                <svg class="admin-logout-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                  <polyline points="16 17 21 12 16 7"/>
+                  <line x1="21" y1="12" x2="9" y2="12"/>
+                </svg>
+                Logout
+                <svg class="admin-logout-chevron" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+
+            </div>
+          </aside>
+
+          <!-- ══ MAIN CONTENT ══ -->
+          <div class="glass shadow-soft rounded-3xl p-8 sm:p-10">
+            <div class="flex items-start justify-between gap-6 flex-wrap">
+              <div>
+                <div class="inline-flex items-center gap-2 rounded-full bg-indigo-600 px-3 py-1 text-xs font-black uppercase tracking-widest text-white">Admin Dashboard</div>
+                <h1 class="mt-5 text-3xl sm:text-4xl font-black tracking-tight text-white">Welcome, ${escapeHtml(displayName)}</h1>
+                <p class="mt-3 text-slate-300 leading-relaxed max-w-2xl">
+                  Manage students, assets, bookings, and support tickets.
+                </p>
+              </div>
+              <div class="flex gap-2">
+                <a class="btn btn-outline" href="#dashboard">Student View</a>
+                <a class="btn btn-primary" href="#resources">View Resources</a>
+              </div>
+            </div>
+
+            <div class="mt-8 flex flex-wrap gap-2">
+              <button class="btn btn-primary" type="button" data-admin-tab="overview">Overview</button>
+              <button class="btn btn-outline" type="button" data-admin-tab="technicians">Technicians</button>
+            </div>
+
+            <div id="admin-tab-overview" class="mt-10">
+              <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                ${metricCard('Users', 'Manage student accounts', 'Open', '#dashboard')}
+                ${metricCard('Facilities', 'Assets &amp; facilities inventory', 'Open', '#resources')}
+                ${metricCard('Bookings', 'Approve or review bookings', 'Open', '#bookings')}
+                ${metricCard('Tickets', 'Handle support requests', 'Open', '#tickets')}
+              </div>
+
+              <div class="mt-8 grid gap-4 lg:grid-cols-2">
+                ${panel(
+                  'Quick actions',
+                  `<div class="grid gap-3">
+                    <a class="btn btn-outline w-full" href="#resources">Add / update facility</a>
+                    <a class="btn btn-outline w-full" href="#tickets">Review new tickets</a>
+                    <a class="btn btn-outline w-full" href="#bookings">View pending bookings</a>
+                  </div>`
+                )}
+                ${panel(
+                  'System status',
+                  `<div class="grid gap-3 text-sm text-slate-300">
+                    <div class="flex items-center justify-between card p-4 ring-soft"><span>API Base</span><span class="font-black text-slate-100">http://localhost:8080</span></div>
+                    <div class="flex items-center justify-between card p-4 ring-soft"><span>Mode</span><span class="font-black text-slate-100">Admin</span></div>
+                  </div>`
+                )}
+              </div>
+            </div>
+
+            <div id="admin-tab-technicians" class="hidden mt-10">
+              <div class="grid gap-4 lg:grid-cols-2">
+                ${panel(
+                  'Add technician',
+                  `
+                    <form id="admin-tech-form" class="grid gap-3">
+                      <div class="grid gap-2">
+                        <label class="text-sm font-bold text-slate-200" for="tech-username">Username</label>
+                        <input id="tech-username" name="username" class="input" placeholder="e.g., tech01" required />
+                      </div>
+                      <div class="grid gap-2">
+                        <label class="text-sm font-bold text-slate-200" for="tech-email">Email</label>
+                        <input id="tech-email" name="email" class="input" type="email" placeholder="e.g., tech01@campus.com" required />
+                      </div>
+                      <div class="grid gap-2">
+                        <label class="text-sm font-bold text-slate-200" for="tech-password">Password</label>
+                        <input id="tech-password" name="password" class="input" type="password" placeholder="Set a password" required />
+                      </div>
+                      <div id="admin-tech-error" class="hidden rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800"></div>
+                      <div id="admin-tech-success" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800"></div>
+                      <button id="admin-tech-submit" class="btn btn-primary" type="submit">Create technician</button>
+                    </form>
+                  `
+                )}
+                ${panel(
+                  'Technicians',
+                  `
+                    <div class="flex items-center justify-between gap-3">
+                      <div class="text-sm text-slate-300">Registered technician accounts</div>
+                      <button id="admin-tech-refresh" class="btn btn-outline" type="button">Refresh</button>
+                    </div>
+                    <div id="admin-tech-list" class="mt-4 grid gap-2"></div>
+                    <div id="admin-tech-empty" class="hidden mt-4 text-sm text-slate-300">No technicians found.</div>
+                  `
+                )}
+              </div>
             </div>
           </div>
+
         </div>
       </section>
     </main>
@@ -174,7 +558,11 @@ export function isAdminUser(auth: AuthResponse | null, usernameOrEmail?: string)
   const input = (usernameOrEmail || '').trim().toLowerCase()
 
   return (
-    auth?.role === 'ADMIN' || username === 'admin' || email === 'admin@campus.com' || input === 'admin' || input === 'admin@campus.com'
+    auth?.role === 'ADMIN' ||
+    username === 'admin' ||
+    email === 'admin@campus.com' ||
+    input === 'admin' ||
+    input === 'admin@campus.com'
   )
 }
 
@@ -194,11 +582,22 @@ export function initAdminDashboardPage() {
   const overview = document.getElementById('admin-tab-overview')
   const technicians = document.getElementById('admin-tab-technicians')
 
-  const tabButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-admin-tab]'))
+  // ── Sidebar nav active-state wiring ──
+  const sidebarNavItems = Array.from(
+    document.querySelectorAll<HTMLAnchorElement>('.admin-nav-item[data-admin-nav]')
+  )
+  const setSidebarActive = (nav: string) => {
+    sidebarNavItems.forEach((el) => el.classList.toggle('active', el.dataset.adminNav === nav))
+  }
+
+  // ── Tab switching ──
+  const tabButtons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('button[data-admin-tab]')
+  )
   const setTab = (tab: 'overview' | 'technicians') => {
     overview?.classList.toggle('hidden', tab !== 'overview')
     technicians?.classList.toggle('hidden', tab !== 'technicians')
-
+    setSidebarActive(tab)
     tabButtons.forEach((b) => {
       const isActive = b.dataset.adminTab === tab
       b.classList.toggle('btn-primary', isActive)
@@ -214,6 +613,28 @@ export function initAdminDashboardPage() {
     })
   })
 
+  // Wire sidebar nav items to switch tabs
+  sidebarNavItems.forEach((navEl) => {
+    navEl.addEventListener('click', (e) => {
+      const nav = navEl.dataset.adminNav
+      if (!nav) return
+      if (nav === 'overview' || nav === 'technicians') {
+        e.preventDefault()
+        setTab(nav)
+        if (nav === 'technicians') void loadTechnicians()
+      }
+    })
+  })
+
+  // ── Logout ──
+  const logoutBtn = document.getElementById('admin-logout') as HTMLButtonElement | null
+  logoutBtn?.addEventListener('click', () => {
+    clearAuth()
+    window.dispatchEvent(new Event('auth:changed'))
+    window.location.hash = '#home'
+  })
+
+  // ── Technician CRUD ──
   const form = document.getElementById('admin-tech-form') as HTMLFormElement | null
   const errorEl = document.getElementById('admin-tech-error')
   const successEl = document.getElementById('admin-tech-success')
@@ -224,13 +645,13 @@ export function initAdminDashboardPage() {
 
   const showError = (msg: string) => {
     if (!errorEl) return
-    if (successEl) successEl.classList.add('hidden')
+    successEl?.classList.add('hidden')
     errorEl.textContent = msg
     errorEl.classList.remove('hidden')
   }
   const showSuccess = (msg: string) => {
     if (!successEl) return
-    if (errorEl) errorEl.classList.add('hidden')
+    errorEl?.classList.add('hidden')
     successEl.textContent = msg
     successEl.classList.remove('hidden')
   }
@@ -261,7 +682,9 @@ export function initAdminDashboardPage() {
   const loadTechnicians = async () => {
     clearMessages()
     try {
-      const items = await getJson<TechnicianUser[]>(`/admin/technicians?adminUserId=${adminUserId}`)
+      const items = await getJson<TechnicianUser[]>(
+        `/admin/technicians?adminUserId=${adminUserId}`
+      )
       renderTechs(items)
     } catch (e) {
       showError(e instanceof Error ? e.message : 'Failed to load technicians')

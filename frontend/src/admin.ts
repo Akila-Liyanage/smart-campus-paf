@@ -1,4 +1,5 @@
 import { clearAuth, getJson, loadAuth, postJson, type AuthResponse } from './api'
+import { createResourcesPage, initResourcesPage } from './resources'
 
 type AdminCheck = {
   isAdmin: boolean
@@ -59,6 +60,26 @@ export function createAdminDashboardPage() {
         .admin-layout {
           grid-template-columns: 17rem 1fr;
         }
+      }
+
+      /* Embed the standalone Resources page inside admin tabs */
+      #admin-tab-resources > main {
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+      }
+      /* The standalone resources page is centered with max-width + its own padding.
+         When embedded inside admin, make it use the admin content width. */
+      #admin-tab-resources > main > section {
+        max-width: 100% !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+      }
+      /* Make the resource cards grid look good inside the admin content area */
+      #admin-tab-resources #resource-list {
+        grid-template-columns: repeat(auto-fit, minmax(320px, 360px)) !important;
+        justify-content: center;
       }
 
       /* ── Sidebar shell ── */
@@ -386,7 +407,7 @@ export function createAdminDashboardPage() {
               <!-- Group: Management -->
               <div class="admin-nav-group">Management</div>
 
-              <a class="admin-nav-item" href="#resources">
+              <a class="admin-nav-item" href="#admin" data-admin-nav="resources">
                 <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
                   <polyline points="9 22 9 12 15 12 15 22"/>
@@ -443,19 +464,24 @@ export function createAdminDashboardPage() {
               </div>
               <div class="flex gap-2">
                 <a class="btn btn-outline" href="#dashboard">Student View</a>
-                <a class="btn btn-primary" href="#resources">View Resources</a>
+                <button class="btn btn-primary" type="button" data-admin-open="resources">View Resources</button>
               </div>
             </div>
 
             <div class="mt-8 flex flex-wrap gap-2">
               <button class="btn btn-primary" type="button" data-admin-tab="overview">Overview</button>
               <button class="btn btn-outline" type="button" data-admin-tab="technicians">Technicians</button>
+              <button class="btn btn-outline" type="button" data-admin-tab="resources">Facilities</button>
             </div>
 
             <div id="admin-tab-overview" class="mt-10">
               <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 ${metricCard('Users', 'Manage student accounts', 'Open', '#dashboard')}
-                ${metricCard('Facilities', 'Assets &amp; facilities inventory', 'Open', '#resources')}
+                <button type="button" data-admin-open="resources" class="card p-6 ring-soft hover:bg-white/10 transition-colors text-left">
+                  <div class="text-sm font-black text-white">Facilities</div>
+                  <div class="mt-2 text-sm text-slate-300">Assets &amp; facilities inventory</div>
+                  <div class="mt-4 inline-flex text-xs font-black text-indigo-300">Open →</div>
+                </button>
                 ${metricCard('Bookings', 'Approve or review bookings', 'Open', '#bookings')}
                 ${metricCard('Tickets', 'Handle support requests', 'Open', '#tickets')}
               </div>
@@ -464,7 +490,7 @@ export function createAdminDashboardPage() {
                 ${panel(
                   'Quick actions',
                   `<div class="grid gap-3">
-                    <a class="btn btn-outline w-full" href="#resources">Add / update facility</a>
+                    <button class="btn btn-outline w-full" type="button" data-admin-open="resources">Add / update facility</button>
                     <a class="btn btn-outline w-full" href="#tickets">Review new tickets</a>
                     <a class="btn btn-outline w-full" href="#bookings">View pending bookings</a>
                   </div>`
@@ -478,6 +504,8 @@ export function createAdminDashboardPage() {
                 )}
               </div>
             </div>
+
+            <div id="admin-tab-resources" class="hidden mt-10"></div>
 
             <div id="admin-tab-technicians" class="hidden mt-10">
               <div class="grid gap-4 lg:grid-cols-2">
@@ -581,6 +609,16 @@ export function initAdminDashboardPage() {
 
   const overview = document.getElementById('admin-tab-overview')
   const technicians = document.getElementById('admin-tab-technicians')
+  const resources = document.getElementById('admin-tab-resources')
+
+  let resourcesInitialized = false
+  const ensureResourcesInitialized = () => {
+    if (resourcesInitialized) return
+    if (!resources) return
+    resources.innerHTML = createResourcesPage()
+    initResourcesPage()
+    resourcesInitialized = true
+  }
 
   // ── Sidebar nav active-state wiring ──
   const sidebarNavItems = Array.from(
@@ -594,9 +632,10 @@ export function initAdminDashboardPage() {
   const tabButtons = Array.from(
     document.querySelectorAll<HTMLButtonElement>('button[data-admin-tab]')
   )
-  const setTab = (tab: 'overview' | 'technicians') => {
+  const setTab = (tab: 'overview' | 'technicians' | 'resources') => {
     overview?.classList.toggle('hidden', tab !== 'overview')
     technicians?.classList.toggle('hidden', tab !== 'technicians')
+    resources?.classList.toggle('hidden', tab !== 'resources')
     setSidebarActive(tab)
     tabButtons.forEach((b) => {
       const isActive = b.dataset.adminTab === tab
@@ -607,22 +646,33 @@ export function initAdminDashboardPage() {
 
   tabButtons.forEach((b) => {
     b.addEventListener('click', () => {
-      const tab = (b.dataset.adminTab || 'overview') as 'overview' | 'technicians'
+      const tab = (b.dataset.adminTab || 'overview') as 'overview' | 'technicians' | 'resources'
       setTab(tab)
       if (tab === 'technicians') void loadTechnicians()
+      if (tab === 'resources') ensureResourcesInitialized()
     })
   })
 
   // Wire sidebar nav items to switch tabs
   sidebarNavItems.forEach((navEl) => {
     navEl.addEventListener('click', (e) => {
-      const nav = navEl.dataset.adminNav
+      const nav = navEl.dataset.adminNav as 'overview' | 'technicians' | 'resources' | undefined
       if (!nav) return
-      if (nav === 'overview' || nav === 'technicians') {
+      if (nav === 'overview' || nav === 'technicians' || nav === 'resources') {
         e.preventDefault()
         setTab(nav)
         if (nav === 'technicians') void loadTechnicians()
+        if (nav === 'resources') ensureResourcesInitialized()
       }
+    })
+  })
+
+  // Open facilities/resources tab without hash navigation
+  document.querySelectorAll<HTMLElement>('[data-admin-open="resources"]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.preventDefault()
+      setTab('resources')
+      ensureResourcesInitialized()
     })
   })
 

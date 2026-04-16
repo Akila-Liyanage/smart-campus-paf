@@ -150,6 +150,28 @@ export function createResourcesPage() {
         
         <div id="resource-list-error" class="hidden mt-6 rounded-xl bg-red-500/10 border border-red-500/20 px-4 py-3 text-sm text-red-400 text-center font-medium"></div>
 
+        <!-- Resource Details Modal -->
+        <div id="resource-detail-modal" class="hidden fixed inset-0 z-50">
+          <div class="absolute inset-0 bg-black/50" data-modal-close="true" aria-hidden="true"></div>
+          <div class="relative h-full w-full overflow-y-auto p-4 sm:p-6">
+            <div class="mx-auto w-[min(96vw,960px)]">
+              <div class="card ring-soft border border-slate-700/50 bg-slate-800/80 overflow-hidden">
+                <div class="flex items-start justify-between gap-4 p-5 border-b border-slate-700/50 bg-slate-900">
+                  <div class="min-w-0">
+                    <div id="resource-detail-kicker" class="text-[11px] font-bold uppercase tracking-wider text-slate-400"></div>
+                    <h2 id="resource-detail-title" class="text-2xl sm:text-3xl font-black tracking-tight text-white mt-1 truncate"></h2>
+                  </div>
+                  <button id="resource-detail-close" type="button" class="btn btn-outline shrink-0">Close</button>
+                </div>
+
+                <div id="resource-detail-content" class="p-5"></div>
+              </div>
+
+              <div class="mt-3 text-center text-xs text-slate-400">Click outside or press Esc to close</div>
+            </div>
+          </div>
+        </div>
+
       </section>
     </main>
   `
@@ -163,13 +185,19 @@ export function initResourcesPage() {
   const filterForm = document.getElementById('resource-filter-form') as HTMLFormElement | null
   const clearBtn = document.getElementById('resource-filter-clear') as HTMLButtonElement | null
 
+  const detailModal = document.getElementById('resource-detail-modal')
+  const detailKicker = document.getElementById('resource-detail-kicker')
+  const detailTitle = document.getElementById('resource-detail-title')
+  const detailContent = document.getElementById('resource-detail-content')
+  const detailCloseBtn = document.getElementById('resource-detail-close') as HTMLButtonElement | null
+
   const createForm = document.getElementById('resource-create-form') as HTMLFormElement | null
   const createErrorEl = document.getElementById('resource-create-error')
   const createSuccessEl = document.getElementById('resource-create-success')
   const createSubmit = document.getElementById('resource-create-submit') as HTMLButtonElement | null
   const editCancel = document.getElementById('resource-edit-cancel') as HTMLButtonElement | null
 
-  if (!listEl || !emptyEl || !errorEl || !filterForm || !createForm || !createErrorEl || !createSuccessEl || !createSubmit || !editCancel) return
+  if (!listEl || !emptyEl || !errorEl || !filterForm || !detailModal || !detailKicker || !detailTitle || !detailContent || !detailCloseBtn || !createForm || !createErrorEl || !createSuccessEl || !createSubmit || !editCancel) return
 
   const auth = loadAuth()
   const isAdmin = isAdminAccount(auth)
@@ -188,6 +216,109 @@ export function initResourcesPage() {
   } else {
     adminPanel?.classList.remove('hidden')
   }
+
+  let currentItems: ResourceResponse[] = []
+  let lastFocusedCard: HTMLElement | null = null
+
+  const closeDetails = () => {
+    detailModal.classList.add('hidden')
+    detailKicker.textContent = ''
+    detailTitle.textContent = ''
+    detailContent.innerHTML = ''
+    document.body.classList.remove('overflow-hidden')
+    lastFocusedCard?.focus()
+    lastFocusedCard = null
+  }
+
+  const openDetails = (r: ResourceResponse) => {
+    lastFocusedCard = document.activeElement instanceof HTMLElement ? document.activeElement : null
+
+    const cap = r.capacity === null || r.capacity === undefined ? '—' : `${r.capacity} pax`
+    const days = r.availabilityDays ? r.availabilityDays : '—'
+    const windowText = r.availabilityStart && r.availabilityEnd ? `${r.availabilityStart} to ${r.availabilityEnd}` : '—'
+
+    detailKicker.innerHTML = `
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="inline-flex items-center gap-1.5">${getTypeIcon(r.type)}<span>${escapeHtml(r.type.replaceAll('_', ' '))}</span></span>
+        ${statusBadge(r.status)}
+        <span class="text-[10px] text-slate-500 font-mono">ID: ${r.id}</span>
+      </div>
+    `
+
+    detailTitle.textContent = r.name
+
+    detailContent.innerHTML = `
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div class="rounded-xl border border-slate-700/50 bg-slate-900 p-4">
+          <div class="text-[10px] uppercase font-bold tracking-wider text-slate-500">Location</div>
+          <div class="mt-1 text-slate-200 font-semibold break-words">${escapeHtml(r.location)}</div>
+        </div>
+        <div class="rounded-xl border border-slate-700/50 bg-slate-900 p-4">
+          <div class="text-[10px] uppercase font-bold tracking-wider text-slate-500">Capacity</div>
+          <div class="mt-1 text-slate-200 font-semibold">${escapeHtml(cap)}</div>
+        </div>
+        <div class="rounded-xl border border-slate-700/50 bg-slate-900 p-4 sm:col-span-2">
+          <div class="text-[10px] uppercase font-bold tracking-wider text-slate-500">Availability</div>
+          <div class="mt-2 flex flex-wrap items-center gap-2">
+            <span class="text-indigo-300 bg-indigo-500/10 px-2 py-1 rounded text-xs border border-indigo-500/20 font-bold">${escapeHtml(days)}</span>
+            <span class="text-slate-300 text-sm font-semibold">${escapeHtml(windowText)}</span>
+          </div>
+        </div>
+      </div>
+    `
+
+    detailModal.classList.remove('hidden')
+    document.body.classList.add('overflow-hidden')
+    detailCloseBtn.focus()
+  }
+
+  const isInteractiveTarget = (el: Element | null) => {
+    return !!el?.closest('button, a, input, select, textarea, [data-action], [data-resource-actions="true"]')
+  }
+
+  listEl.addEventListener('click', (e) => {
+    const target = e.target as Element | null
+    if (isInteractiveTarget(target)) return
+
+    const card = target?.closest<HTMLElement>('[data-resource-card="true"]')
+    if (!card) return
+
+    const id = Number(card.getAttribute('data-id') || '0')
+    const resource = currentItems.find((x) => x.id === id)
+    if (!resource) return
+
+    openDetails(resource)
+  })
+
+  listEl.addEventListener('keydown', (e) => {
+    const ev = e as KeyboardEvent
+    const target = ev.target as Element | null
+    if (isInteractiveTarget(target)) return
+
+    if (ev.key !== 'Enter' && ev.key !== ' ') return
+
+    const card = target?.closest<HTMLElement>('[data-resource-card="true"]')
+    if (!card) return
+
+    ev.preventDefault()
+    const id = Number(card.getAttribute('data-id') || '0')
+    const resource = currentItems.find((x) => x.id === id)
+    if (!resource) return
+
+    openDetails(resource)
+  })
+
+  detailCloseBtn.addEventListener('click', closeDetails)
+
+  detailModal.addEventListener('click', (e) => {
+    const target = e.target as Element | null
+    if (target?.closest('[data-modal-close="true"]')) closeDetails()
+  })
+
+  detailModal.addEventListener('keydown', (e) => {
+    const ev = e as KeyboardEvent
+    if (ev.key === 'Escape' && !detailModal.classList.contains('hidden')) closeDetails()
+  })
 
   const setEditMode = (resource: ResourceResponse | null) => {
     const idInput = createForm.querySelector('input[name="id"]') as HTMLInputElement | null
@@ -264,9 +395,11 @@ export function initResourcesPage() {
 
     try {
       const items = await getJson<ResourceResponse[]>(path)
+      currentItems = items
       renderList(items)
       wireRowHandlers(listEl, items, setEditMode, load, canManage, adminUserId)
     } catch (e) {
+      currentItems = []
       showListError(e instanceof Error ? e.message : 'Failed to load resources')
       renderList([])
     }
@@ -395,7 +528,7 @@ function renderRow(r: ResourceResponse, canManage: boolean) {
   const days = r.availabilityDays ? r.availabilityDays : '�'
   
   return `
-    <div class="card overflow-hidden flex flex-col hover:-translate-y-1 transition-all duration-300 ring-soft border-t-0 bg-slate-800/80 group">
+    <div class="card overflow-hidden flex flex-col hover:-translate-y-1 transition-all duration-300 ring-soft border-t-0 bg-slate-800/80 group cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/40" role="button" tabindex="0" data-resource-card="true" data-id="${r.id}">
       <div class="h-1 w-full ${getTypeColor(r.type)}"></div>
       
       <div class="p-5 flex-1 flex flex-col relative">
@@ -431,7 +564,7 @@ function renderRow(r: ResourceResponse, canManage: boolean) {
       </div>
 
       ${canManage ? `
-        <div class="px-3 py-2 bg-slate-900 border-t border-slate-700/50 flex items-center justify-between gap-3 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+        <div class="px-3 py-2 bg-slate-900 border-t border-slate-700/50 flex items-center justify-between gap-3 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity" data-resource-actions="true">
           <select class="input py-1! px-2! text-[11px]! bg-slate-800 flex-1 border-none shadow-none text-slate-300" data-action="status" data-id="${r.id}">
              <option value="ACTIVE" ${r.status === 'ACTIVE' ? 'selected' : ''}>Set Active</option>
              <option value="OUT_OF_SERVICE" ${r.status === 'OUT_OF_SERVICE' ? 'selected' : ''}>Set Offline</option>

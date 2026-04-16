@@ -1,6 +1,7 @@
 import { clearAuth, getJson, loadAuth, postJson, type AuthResponse } from './api'
 import { createBookingsPage, initBookingsPage } from './bookings'
 import { createResourcesPage, initResourcesPage } from './resources'
+import { createTicketsPage, initTicketsPage } from './tickets'
 
 type AdminCheck = {
   isAdmin: boolean
@@ -96,6 +97,21 @@ export function createAdminDashboardPage() {
         margin-right: 0 !important;
         padding-left: 0 !important;
         padding-right: 0 !important;
+      }
+
+      /* Embed the standalone Tickets page inside admin tabs */
+      #admin-tab-tickets > main {
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+      }
+      #admin-tab-tickets > main > section {
+        max-width: 100% !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
       }
 
       /* ── Sidebar shell ── */
@@ -443,7 +459,7 @@ export function createAdminDashboardPage() {
                 <svg class="admin-nav-chevron" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
               </a>
 
-              <a class="admin-nav-item" href="#tickets">
+              <a class="admin-nav-item" href="#admin" data-admin-nav="tickets">
                 <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M15 5v2M15 11v2M15 17v2M5 5h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7a2 2 0 0 1 2-2z"/>
                 </svg>
@@ -534,7 +550,7 @@ export function createAdminDashboardPage() {
                   `<div class="grid gap-3">
                     <button class="btn btn-outline w-full" type="button" data-admin-open="resources">Add / update facility</button>
                     <button class="btn btn-outline w-full" type="button" data-admin-open="bookings">View pending bookings</button>
-                    <a class="btn btn-outline w-full" href="#tickets">Review new tickets</a>
+                    <button class="btn btn-outline w-full" type="button" data-admin-open="tickets">Review new tickets</button>
                   </div>`
                 )}
                 ${panel(
@@ -550,6 +566,8 @@ export function createAdminDashboardPage() {
             <div id="admin-tab-resources" class="hidden"></div>
 
             <div id="admin-tab-bookings" class="hidden mt-10"></div>
+
+            <div id="admin-tab-tickets" class="hidden mt-10"></div>
 
             <div id="admin-tab-technicians" class="hidden mt-10">
               <div class="grid gap-4 lg:grid-cols-2">
@@ -645,6 +663,7 @@ export function initAdminDashboardPage() {
   const technicians = document.getElementById('admin-tab-technicians')
   const resources = document.getElementById('admin-tab-resources')
   const bookings = document.getElementById('admin-tab-bookings')
+  const tickets = document.getElementById('admin-tab-tickets')
 
   const welcome = document.getElementById('admin-welcome')
 
@@ -664,6 +683,15 @@ export function initAdminDashboardPage() {
     bookings.innerHTML = createBookingsPage({ hideRequestForm: true })
     initBookingsPage({ hideRequestForm: true })
     bookingsInitialized = true
+  }
+
+  let ticketsInitialized = false
+  const ensureTicketsInitialized = () => {
+    if (ticketsInitialized) return
+    if (!tickets) return
+    tickets.innerHTML = createTicketsPage()
+    initTicketsPage()
+    ticketsInitialized = true
   }
 
   // ── Analytics stats ──
@@ -714,14 +742,15 @@ export function initAdminDashboardPage() {
   const tabButtons = Array.from(
     document.querySelectorAll<HTMLButtonElement>('button[data-admin-tab]')
   )
-  const setTab = (tab: 'overview' | 'technicians' | 'resources' | 'bookings') => {
+  const setTab = (tab: 'overview' | 'technicians' | 'resources' | 'bookings' | 'tickets') => {
     overview?.classList.toggle('hidden', tab !== 'overview')
     technicians?.classList.toggle('hidden', tab !== 'technicians')
     resources?.classList.toggle('hidden', tab !== 'resources')
     bookings?.classList.toggle('hidden', tab !== 'bookings')
+    tickets?.classList.toggle('hidden', tab !== 'tickets')
 
-    // Hide the overview welcome header inside embedded tabs (Facilities).
-    welcome?.classList.toggle('hidden', tab === 'resources')
+    // Only show the welcome header on the overview page.
+    welcome?.classList.toggle('hidden', tab !== 'overview')
 
     setSidebarActive(tab)
     tabButtons.forEach((b) => {
@@ -733,27 +762,29 @@ export function initAdminDashboardPage() {
 
   tabButtons.forEach((b) => {
     b.addEventListener('click', () => {
-      const tab = (b.dataset.adminTab || 'overview') as 'overview' | 'technicians' | 'resources' | 'bookings'
+      const tab = (b.dataset.adminTab || 'overview') as 'overview' | 'technicians' | 'resources' | 'bookings' | 'tickets'
       setTab(tab)
       if (tab === 'overview') void loadAdminStats()
       if (tab === 'technicians') void loadTechnicians()
       if (tab === 'resources') ensureResourcesInitialized()
       if (tab === 'bookings') ensureBookingsInitialized()
+      if (tab === 'tickets') ensureTicketsInitialized()
     })
   })
 
   // Wire sidebar nav items to switch tabs
   sidebarNavItems.forEach((navEl) => {
     navEl.addEventListener('click', (e) => {
-      const nav = navEl.dataset.adminNav as 'overview' | 'technicians' | 'resources' | 'bookings' | undefined
+      const nav = navEl.dataset.adminNav as 'overview' | 'technicians' | 'resources' | 'bookings' | 'tickets' | undefined
       if (!nav) return
-      if (nav === 'overview' || nav === 'technicians' || nav === 'resources' || nav === 'bookings') {
+      if (nav === 'overview' || nav === 'technicians' || nav === 'resources' || nav === 'bookings' || nav === 'tickets') {
         e.preventDefault()
         setTab(nav)
         if (nav === 'overview') void loadAdminStats()
         if (nav === 'technicians') void loadTechnicians()
         if (nav === 'resources') ensureResourcesInitialized()
         if (nav === 'bookings') ensureBookingsInitialized()
+        if (nav === 'tickets') ensureTicketsInitialized()
       }
     })
   })
@@ -773,6 +804,15 @@ export function initAdminDashboardPage() {
       e.preventDefault()
       setTab('bookings')
       ensureBookingsInitialized()
+    })
+  })
+
+  // Open tickets tab without hash navigation
+  document.querySelectorAll<HTMLElement>('[data-admin-open="tickets"]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.preventDefault()
+      setTab('tickets')
+      ensureTicketsInitialized()
     })
   })
 

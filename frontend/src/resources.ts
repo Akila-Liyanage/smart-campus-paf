@@ -120,17 +120,17 @@ export function createResourcesPage() {
           <form id="resource-filter-form" class="flex flex-col sm:flex-row flex-wrap lg:flex-nowrap gap-3 w-full items-center">
             <div class="relative w-full lg:w-auto lg:flex-1">
               <svg xmlns="http://www.w3.org/2000/svg" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-              <input class="input pl-10 w-full bg-slate-900 border-none transition-all focus:ring-1 focus:ring-indigo-500" name="q" placeholder="Search by name or location..." />
+              <input class="input pl-10 w-full bg-slate-900 transition-all focus:ring-1 focus:ring-indigo-500" name="q" placeholder="Search by name or location..." />
             </div>
             
-            <select class="input w-full sm:w-auto bg-slate-900 border-none text-sm transition-all focus:ring-1 focus:ring-indigo-500" name="type">
+            <select class="input w-full sm:w-auto bg-slate-900 text-sm transition-all focus:ring-1 focus:ring-indigo-500" name="type">
               <option value="">All Types</option>
               ${typeOptions()}
             </select>
             
-            <input class="input w-full sm:w-auto bg-slate-900 border-none text-sm px-3 transition-all focus:ring-1 focus:ring-indigo-500" name="minCapacity" type="number" min="0" placeholder="Min Cap" />
+            <input class="input w-full sm:w-auto bg-slate-900 text-sm px-3 transition-all focus:ring-1 focus:ring-indigo-500" name="minCapacity" type="number" min="0" placeholder="Min Cap" />
             
-            <select class="input w-full sm:w-auto bg-slate-900 border-none text-sm transition-all focus:ring-1 focus:ring-indigo-500" name="status">
+            <select class="input w-full sm:w-auto bg-slate-900 text-sm transition-all focus:ring-1 focus:ring-indigo-500" name="status">
               <option value="">All Statuses</option>
               <option value="ACTIVE">ACTIVE</option>
               <option value="OUT_OF_SERVICE">OUT_OF_SERVICE</option>

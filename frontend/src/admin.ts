@@ -482,13 +482,6 @@ export function createAdminDashboardPage() {
               </div>
             </div>
 
-            <div class="mt-8 flex flex-wrap gap-2">
-              <button class="btn btn-primary" type="button" data-admin-tab="overview">Overview</button>
-              <button class="btn btn-outline" type="button" data-admin-tab="technicians">Technicians</button>
-              <button class="btn btn-outline" type="button" data-admin-tab="resources">Facilities</button>
-              <button class="btn btn-outline" type="button" data-admin-tab="bookings">Bookings</button>
-            </div>
-
             <div id="admin-tab-overview" class="mt-10">
               <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div class="card p-5 ring-soft flex items-center gap-4">

@@ -76,6 +76,8 @@ export function createAdminDashboardPage() {
         margin-right: 0 !important;
         padding-left: 0 !important;
         padding-right: 0 !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
       }
       /* Make the resource cards grid look good inside the admin content area */
       #admin-tab-resources #resource-list {
@@ -468,7 +470,7 @@ export function createAdminDashboardPage() {
 
           <!-- ══ MAIN CONTENT ══ -->
           <div class="glass shadow-soft rounded-3xl p-8 sm:p-10">
-            <div class="flex items-start justify-between gap-6 flex-wrap">
+            <div id="admin-welcome" class="flex items-start justify-between gap-6 flex-wrap">
               <div>
                 <div class="inline-flex items-center gap-2 rounded-full bg-indigo-600 px-3 py-1 text-xs font-black uppercase tracking-widest text-white">Admin Dashboard</div>
                 <h1 class="mt-5 text-3xl sm:text-4xl font-black tracking-tight text-white">Welcome, ${escapeHtml(displayName)}</h1>
@@ -480,13 +482,6 @@ export function createAdminDashboardPage() {
                 <a class="btn btn-outline" href="#dashboard">Student View</a>
                 <button class="btn btn-primary" type="button" data-admin-open="resources">View Resources</button>
               </div>
-            </div>
-
-            <div class="mt-8 flex flex-wrap gap-2">
-              <button class="btn btn-primary" type="button" data-admin-tab="overview">Overview</button>
-              <button class="btn btn-outline" type="button" data-admin-tab="technicians">Technicians</button>
-              <button class="btn btn-outline" type="button" data-admin-tab="resources">Facilities</button>
-              <button class="btn btn-outline" type="button" data-admin-tab="bookings">Bookings</button>
             </div>
 
             <div id="admin-tab-overview" class="mt-10">
@@ -552,7 +547,7 @@ export function createAdminDashboardPage() {
               </div>
             </div>
 
-            <div id="admin-tab-resources" class="hidden mt-10"></div>
+            <div id="admin-tab-resources" class="hidden"></div>
 
             <div id="admin-tab-bookings" class="hidden mt-10"></div>
 
@@ -651,6 +646,8 @@ export function initAdminDashboardPage() {
   const resources = document.getElementById('admin-tab-resources')
   const bookings = document.getElementById('admin-tab-bookings')
 
+  const welcome = document.getElementById('admin-welcome')
+
   let resourcesInitialized = false
   const ensureResourcesInitialized = () => {
     if (resourcesInitialized) return
@@ -722,6 +719,10 @@ export function initAdminDashboardPage() {
     technicians?.classList.toggle('hidden', tab !== 'technicians')
     resources?.classList.toggle('hidden', tab !== 'resources')
     bookings?.classList.toggle('hidden', tab !== 'bookings')
+
+    // Hide the overview welcome header inside embedded tabs (Facilities).
+    welcome?.classList.toggle('hidden', tab === 'resources')
+
     setSidebarActive(tab)
     tabButtons.forEach((b) => {
       const isActive = b.dataset.adminTab === tab

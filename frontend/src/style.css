@@ -267,6 +267,13 @@
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
   }
 
+  /* Dark mode: make native time/date picker icons visible */
+  html:not([data-theme='light']) .input[type='time']::-webkit-calendar-picker-indicator,
+  html:not([data-theme='light']) .input[type='date']::-webkit-calendar-picker-indicator {
+    filter: invert(1) opacity(0.85);
+    cursor: pointer;
+  }
+
   /* ── Card ── */
   .card {
     border-radius: 20px;

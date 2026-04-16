@@ -49,70 +49,101 @@ export function createResourcesPage() {
         </div>
 
         <div id="resource-admin-panel" class="mb-10 card p-6 ring-soft bg-indigo-900/10 border border-indigo-500/20">
-          <div class="flex items-center justify-between mb-6">
-            <h2 class="text-xl font-bold text-white flex items-center gap-2">
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-indigo-400"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-              Resource Management
-            </h2>
-            <span class="text-xs bg-indigo-500 text-white px-2 py-1 rounded font-semibold tracking-wide">ADMIN</span>
+          <div class="flex items-center justify-between gap-4 flex-wrap">
+            <div class="flex items-center gap-3 min-w-0">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-indigo-400 shrink-0"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h2 class="text-xl font-bold text-white">Resource Management</h2>
+                </div>
+                <div class="mt-1 text-sm text-slate-300">Add a new resource, or use “Edit” on a card to update.</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button id="resource-admin-open" class="btn btn-primary" type="button">Add resource</button>
+              <button id="resource-admin-editlink" class="btn btn-outline" type="button">Edit resources</button>
+            </div>
           </div>
-          <form id="resource-create-form" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            <input type="hidden" name="id" />
-            <div class="grid gap-2">
-              <label class="text-xs font-bold text-slate-300 uppercase tracking-widest" for="res-name">Name</label>
-              <input id="res-name" name="name" class="input bg-slate-900" placeholder="e.g., Lecture Hall A" required />
-            </div>
+        </div>
 
-            <div class="grid gap-2">
-              <label class="text-xs font-bold text-slate-300 uppercase tracking-widest" for="res-type">Type</label>
-              <select id="res-type" name="type" class="input bg-slate-900" required>
-                ${typeOptions()}
-              </select>
-            </div>
+        <!-- Admin Resource Modal (Add/Edit) -->
+        <div id="resource-admin-modal" class="hidden fixed inset-0 z-50">
+          <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" data-modal-close="true" aria-hidden="true"></div>
+          <div class="relative h-full w-full overflow-y-auto p-4 sm:p-6 flex items-start sm:items-center justify-center">
+            <div class="w-[min(96vw,960px)]">
+              <div class="card ring-soft border border-slate-700/50 bg-slate-800/80 overflow-hidden">
+                <div class="flex items-start justify-between gap-4 p-5 border-b border-slate-700/50 bg-slate-900">
+                  <div class="min-w-0">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Resource</div>
+                    <h2 id="resource-admin-modal-title" class="text-2xl sm:text-3xl font-black tracking-tight text-white mt-1">Add resource</h2>
+                    <div class="mt-1 text-sm text-slate-300">Fill the form and save.</div>
+                  </div>
+                  <button id="resource-admin-close" type="button" class="btn btn-outline shrink-0">Close</button>
+                </div>
 
-            <div class="grid gap-2">
-              <label class="text-xs font-bold text-slate-300 uppercase tracking-widest" for="res-capacity">Capacity</label>
-              <input id="res-capacity" name="capacity" class="input bg-slate-900" type="number" min="0" placeholder="Optional" />
-            </div>
+                <form id="resource-create-form" class="p-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                  <input type="hidden" name="id" />
+                  <div class="grid gap-2">
+                    <label class="text-xs font-bold text-slate-300 uppercase tracking-widest" for="res-name">Name</label>
+                    <input id="res-name" name="name" class="input bg-slate-900" placeholder="e.g., Lecture Hall A" required />
+                  </div>
 
-            <div class="grid gap-2">
-              <label class="text-xs font-bold text-slate-300 uppercase tracking-widest" for="res-location">Location</label>
-              <input id="res-location" name="location" class="input bg-slate-900" placeholder="e.g., Building B" required />
-            </div>
+                  <div class="grid gap-2">
+                    <label class="text-xs font-bold text-slate-300 uppercase tracking-widest" for="res-type">Type</label>
+                    <select id="res-type" name="type" class="input bg-slate-900" required>
+                      ${typeOptions()}
+                    </select>
+                  </div>
 
-            <div class="grid gap-2 lg:col-span-2">
-              <label class="text-xs font-bold text-slate-300 uppercase tracking-widest">Availability Window</label>
-              <div class="flex gap-2 text-sm items-center">
-                <input name="availabilityStart" class="input bg-slate-900 flex-1" type="time" title="Start Time" />
-                <span class="text-slate-500">to</span>
-                <input name="availabilityEnd" class="input bg-slate-900 flex-1" type="time" title="End Time" />
+                  <div class="grid gap-2">
+                    <label class="text-xs font-bold text-slate-300 uppercase tracking-widest" for="res-capacity">Capacity</label>
+                    <input id="res-capacity" name="capacity" class="input bg-slate-900" type="number" min="0" placeholder="Optional" />
+                  </div>
+
+                  <div class="grid gap-2">
+                    <label class="text-xs font-bold text-slate-300 uppercase tracking-widest" for="res-location">Location</label>
+                    <input id="res-location" name="location" class="input bg-slate-900" placeholder="e.g., Building B" required />
+                  </div>
+
+                  <div class="grid gap-2 lg:col-span-2">
+                    <label class="text-xs font-bold text-slate-300 uppercase tracking-widest">Availability Window</label>
+                    <div class="flex gap-2 text-sm items-center">
+                      <input name="availabilityStart" class="input bg-slate-900 flex-1" type="time" title="Start Time" />
+                      <span class="text-slate-500">to</span>
+                      <input name="availabilityEnd" class="input bg-slate-900 flex-1" type="time" title="End Time" />
+                    </div>
+                  </div>
+
+                  <div class="grid gap-2">
+                    <label class="text-xs font-bold text-slate-300 uppercase tracking-widest">Days Available</label>
+                    <input name="availabilityDays" class="input bg-slate-900" placeholder="e.g., MON-FRI" />
+                  </div>
+
+                  <div class="grid gap-2">
+                    <label class="text-xs font-bold text-slate-300 uppercase tracking-widest" for="res-status">Status</label>
+                    <select id="res-status" name="status" class="input bg-slate-900">
+                      <option value="ACTIVE">ACTIVE</option>
+                      <option value="OUT_OF_SERVICE">OUT_OF_SERVICE</option>
+                    </select>
+                  </div>
+
+                  <div class="lg:col-span-4 flex flex-col sm:flex-row items-center justify-between border-t border-slate-700/50 mt-2 pt-5 gap-4">
+                    <div class="flex gap-2 text-sm text-center sm:text-left w-full sm:w-auto">
+                      <div id="resource-create-error" class="hidden text-red-400 bg-red-500/10 px-3 py-1.5 rounded w-full"></div>
+                      <div id="resource-create-success" class="hidden text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded w-full"></div>
+                    </div>
+                    <div class="flex gap-3 w-full sm:w-auto sm:justify-end">
+                      <button id="resource-edit-cancel" class="btn btn-outline hidden flex-1 sm:flex-none" type="button">Cancel Edit</button>
+                      <button id="resource-create-submit" class="btn btn-primary flex-1 sm:flex-none" type="submit">Save</button>
+                    </div>
+                  </div>
+                </form>
               </div>
-            </div>
-            
-             <div class="grid gap-2">
-              <label class="text-xs font-bold text-slate-300 uppercase tracking-widest">Days Available</label>
-              <input name="availabilityDays" class="input bg-slate-900" placeholder="e.g., MON-FRI" />
-            </div>
 
-            <div class="grid gap-2">
-              <label class="text-xs font-bold text-slate-300 uppercase tracking-widest" for="res-status">Status</label>
-              <select id="res-status" name="status" class="input bg-slate-900">
-                <option value="ACTIVE">ACTIVE</option>
-                <option value="OUT_OF_SERVICE">OUT_OF_SERVICE</option>
-              </select>
+              <div class="mt-3 text-center text-xs text-slate-400">Click outside or press Esc to close</div>
             </div>
-
-            <div class="lg:col-span-4 flex flex-col sm:flex-row items-center justify-between border-t border-slate-700/50 mt-2 pt-5 gap-4">
-              <div class="flex gap-2 text-sm text-center sm:text-left w-full sm:w-auto">
-                <div id="resource-create-error" class="hidden text-red-400 bg-red-500/10 px-3 py-1.5 rounded w-full"></div>
-                <div id="resource-create-success" class="hidden text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded w-full"></div>
-              </div>
-              <div class="flex gap-3 w-full sm:w-auto sm:justify-end">
-                <button id="resource-edit-cancel" class="btn btn-outline hidden flex-1 sm:flex-none" type="button">Cancel Edit</button>
-                <button id="resource-create-submit" class="btn btn-primary flex-1 sm:flex-none" type="submit">Save</button>
-              </div>
-            </div>
-          </form>
+          </div>
         </div>
 
         <!-- Filter Bar -->
@@ -120,17 +151,17 @@ export function createResourcesPage() {
           <form id="resource-filter-form" class="flex flex-col sm:flex-row flex-wrap lg:flex-nowrap gap-3 w-full items-center">
             <div class="relative w-full lg:w-auto lg:flex-1">
               <svg xmlns="http://www.w3.org/2000/svg" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-              <input class="input pl-10 w-full bg-slate-900 border-none transition-all focus:ring-1 focus:ring-indigo-500" name="q" placeholder="Search by name or location..." />
+              <input class="input pl-10 w-full bg-slate-900 transition-all focus:ring-1 focus:ring-indigo-500" name="q" placeholder="Search by name or location..." />
             </div>
             
-            <select class="input w-full sm:w-auto bg-slate-900 border-none text-sm transition-all focus:ring-1 focus:ring-indigo-500" name="type">
+            <select class="input w-full sm:w-auto bg-slate-900 text-sm transition-all focus:ring-1 focus:ring-indigo-500" name="type">
               <option value="">All Types</option>
               ${typeOptions()}
             </select>
             
-            <input class="input w-full sm:w-auto bg-slate-900 border-none text-sm px-3 transition-all focus:ring-1 focus:ring-indigo-500" name="minCapacity" type="number" min="0" placeholder="Min Cap" />
+            <input class="input w-full sm:w-auto bg-slate-900 text-sm px-3 transition-all focus:ring-1 focus:ring-indigo-500" name="minCapacity" type="number" min="0" placeholder="Min Cap" />
             
-            <select class="input w-full sm:w-auto bg-slate-900 border-none text-sm transition-all focus:ring-1 focus:ring-indigo-500" name="status">
+            <select class="input w-full sm:w-auto bg-slate-900 text-sm transition-all focus:ring-1 focus:ring-indigo-500" name="status">
               <option value="">All Statuses</option>
               <option value="ACTIVE">ACTIVE</option>
               <option value="OUT_OF_SERVICE">OUT_OF_SERVICE</option>
@@ -152,9 +183,9 @@ export function createResourcesPage() {
 
         <!-- Resource Details Modal -->
         <div id="resource-detail-modal" class="hidden fixed inset-0 z-50">
-          <div class="absolute inset-0 bg-black/50" data-modal-close="true" aria-hidden="true"></div>
-          <div class="relative h-full w-full overflow-y-auto p-4 sm:p-6">
-            <div class="mx-auto w-[min(96vw,960px)]">
+          <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" data-modal-close="true" aria-hidden="true"></div>
+          <div class="relative h-full w-full overflow-y-auto p-4 sm:p-6 flex items-start sm:items-center justify-center">
+            <div class="w-[min(96vw,960px)]">
               <div class="card ring-soft border border-slate-700/50 bg-slate-800/80 overflow-hidden">
                 <div class="flex items-start justify-between gap-4 p-5 border-b border-slate-700/50 bg-slate-900">
                   <div class="min-w-0">
@@ -174,9 +205,9 @@ export function createResourcesPage() {
 
         <!-- Booking Modal -->
         <div id="resource-book-modal" class="hidden fixed inset-0 z-50">
-          <div class="absolute inset-0 bg-black/50" data-modal-close="true" aria-hidden="true"></div>
-          <div class="relative h-full w-full overflow-y-auto p-4 sm:p-6">
-            <div class="mx-auto w-[min(96vw,960px)]">
+          <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" data-modal-close="true" aria-hidden="true"></div>
+          <div class="relative h-full w-full overflow-y-auto p-4 sm:p-6 flex items-start sm:items-center justify-center">
+            <div class="w-[min(96vw,960px)]">
               <div class="card ring-soft border border-slate-700/50 bg-slate-800/80 overflow-hidden">
                 <div class="flex items-start justify-between gap-4 p-5 border-b border-slate-700/50 bg-slate-900">
                   <div class="min-w-0">
@@ -263,10 +294,17 @@ export function initResourcesPage() {
   const createSubmit = document.getElementById('resource-create-submit') as HTMLButtonElement | null
   const editCancel = document.getElementById('resource-edit-cancel') as HTMLButtonElement | null
 
+  const adminOpenBtn = document.getElementById('resource-admin-open') as HTMLButtonElement | null
+  const adminEditLinkBtn = document.getElementById('resource-admin-editlink') as HTMLButtonElement | null
+  const adminModal = document.getElementById('resource-admin-modal')
+  const adminCloseBtn = document.getElementById('resource-admin-close') as HTMLButtonElement | null
+  const adminModalTitle = document.getElementById('resource-admin-modal-title')
+
   if (!listEl || !emptyEl || !errorEl || !filterForm) return
   if (!detailModal || !detailKicker || !detailTitle || !detailContent || !detailCloseBtn) return
   if (!bookModal || !bookTitle || !bookMeta || !bookForm || !bookCloseBtn || !bookResourceId || !bookErrorEl || !bookSuccessEl || !bookSubmitBtn) return
   if (!createForm || !createErrorEl || !createSuccessEl || !createSubmit || !editCancel) return
+  if (!adminOpenBtn || !adminModal || !adminCloseBtn || !adminModalTitle) return
 
   const auth = loadAuth()
   const isAdmin = isAdminAccount(auth)
@@ -569,6 +607,7 @@ export function initResourcesPage() {
       idInput.value = ''
       createSubmit.textContent = 'Save'
       editCancel.classList.add('hidden')
+      adminModalTitle.textContent = 'Add resource'
       return
     }
 
@@ -584,7 +623,56 @@ export function initResourcesPage() {
 
     createSubmit.textContent = 'Update Resource'
     editCancel.classList.remove('hidden')
+    adminModalTitle.textContent = `Edit resource #${resource.id}`
   }
+
+  let lastFocusedAdmin: HTMLElement | null = null
+
+  const clearAdminMessages = () => {
+    createErrorEl.classList.add('hidden')
+    createSuccessEl.classList.add('hidden')
+    createErrorEl.textContent = ''
+    createSuccessEl.textContent = ''
+  }
+
+  const closeAdminModal = () => {
+    adminModal.classList.add('hidden')
+    document.body.classList.remove('overflow-hidden')
+    clearAdminMessages()
+    setEditMode(null)
+    lastFocusedAdmin?.focus()
+    lastFocusedAdmin = null
+  }
+
+  const openAdminModal = () => {
+    lastFocusedAdmin = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    adminModal.classList.remove('hidden')
+    document.body.classList.add('overflow-hidden')
+    adminCloseBtn.focus()
+  }
+
+  adminOpenBtn.addEventListener('click', () => {
+    if (!canManage) return
+    clearAdminMessages()
+    setEditMode(null)
+    openAdminModal()
+  })
+
+  adminEditLinkBtn?.addEventListener('click', () => {
+    document.getElementById('resource-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  })
+
+  adminCloseBtn.addEventListener('click', closeAdminModal)
+
+  adminModal.addEventListener('click', (e) => {
+    const target = e.target as Element | null
+    if (target?.closest('[data-modal-close="true"]')) closeAdminModal()
+  })
+
+  adminModal.addEventListener('keydown', (e) => {
+    const ev = e as KeyboardEvent
+    if (ev.key === 'Escape' && !adminModal.classList.contains('hidden')) closeAdminModal()
+  })
 
   const showListError = (msg: string) => {
     errorEl.textContent = msg
@@ -628,7 +716,18 @@ export function initResourcesPage() {
       const items = await getJson<ResourceResponse[]>(path)
       currentItems = items
       renderList(items)
-      wireRowHandlers(listEl, items, setEditMode, load, canManage, adminUserId)
+      wireRowHandlers(
+        listEl,
+        items,
+        (resource) => {
+          clearAdminMessages()
+          setEditMode(resource)
+          openAdminModal()
+        },
+        load,
+        canManage,
+        adminUserId
+      )
     } catch (e) {
       currentItems = []
       showListError(e instanceof Error ? e.message : 'Failed to load resources')
@@ -687,7 +786,7 @@ export function initResourcesPage() {
     if (!canManage || adminUserId === null) return
 
     createSubmit.disabled = true
-    createSubmit.textContent = 'Saving�'
+    createSubmit.textContent = 'Saving…'
 
     const adminQs = `?adminUserId=${encodeURIComponent(String(adminUserId))}`
 
@@ -702,6 +801,7 @@ export function initResourcesPage() {
       createSuccessEl.classList.remove('hidden')
       setEditMode(null)
       await load()
+      closeAdminModal()
     } catch (err) {
       createErrorEl.textContent = err instanceof Error ? err.message : 'Failed to create resource'
       createErrorEl.classList.remove('hidden')
@@ -754,9 +854,9 @@ function statusBadge(status: ResourceStatus) {
 }
 
 function renderRow(r: ResourceResponse, canManage: boolean) {
-  const cap = r.capacity === null || r.capacity === undefined ? '�' : `${r.capacity} pax`
-  const windowText = r.availabilityStart && r.availabilityEnd ? `${r.availabilityStart} � ${r.availabilityEnd}` : '�'
-  const days = r.availabilityDays ? r.availabilityDays : '�'
+  const cap = r.capacity === null || r.capacity === undefined ? '—' : `${r.capacity} pax`
+  const windowText = r.availabilityStart && r.availabilityEnd ? `${r.availabilityStart} to ${r.availabilityEnd}` : '—'
+  const days = r.availabilityDays ? r.availabilityDays : '—'
   
   return `
     <div class="card overflow-hidden flex flex-col hover:-translate-y-1 transition-all duration-300 ring-soft border-t-0 bg-slate-800/80 group cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/40" role="button" tabindex="0" data-resource-card="true" data-id="${r.id}">
@@ -820,7 +920,7 @@ function renderRow(r: ResourceResponse, canManage: boolean) {
 function wireRowHandlers(
   container: HTMLElement,
   items: ResourceResponse[],
-  setEditMode: (resource: ResourceResponse | null) => void,
+  onEdit: (resource: ResourceResponse | null) => void,
   reload: () => Promise<void>,
   canManage: boolean,
   adminUserId: number | null
@@ -852,8 +952,7 @@ function wireRowHandlers(
     el.addEventListener('click', () => {
       const id = Number((el as HTMLButtonElement).getAttribute('data-id') || '0')
       const resource = items.find((x) => x.id === id) || null
-      setEditMode(resource)
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      onEdit(resource)
     })
   })
 

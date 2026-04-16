@@ -855,9 +855,9 @@ function statusBadge(status: ResourceStatus) {
 }
 
 function renderRow(r: ResourceResponse, canManage: boolean) {
-  const cap = r.capacity === null || r.capacity === undefined ? '�' : `${r.capacity} pax`
-  const windowText = r.availabilityStart && r.availabilityEnd ? `${r.availabilityStart} � ${r.availabilityEnd}` : '�'
-  const days = r.availabilityDays ? r.availabilityDays : '�'
+  const cap = r.capacity === null || r.capacity === undefined ? '—' : `${r.capacity} pax`
+  const windowText = r.availabilityStart && r.availabilityEnd ? `${r.availabilityStart} to ${r.availabilityEnd}` : '—'
+  const days = r.availabilityDays ? r.availabilityDays : '—'
   
   return `
     <div class="card overflow-hidden flex flex-col hover:-translate-y-1 transition-all duration-300 ring-soft border-t-0 bg-slate-800/80 group cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/40" role="button" tabindex="0" data-resource-card="true" data-id="${r.id}">

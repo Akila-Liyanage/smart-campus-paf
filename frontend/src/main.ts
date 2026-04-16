@@ -1,5 +1,6 @@
 import './style.css'
 import { createNavbar, initNavbar } from './navbar'
+import { loadAuth } from './api'
 import { createHomePage } from './home'
 import { createFooter } from './footer'
 import { initTheme } from './theme'
@@ -80,8 +81,14 @@ function initPage(route: Route) {
   if (route === 'technician') initTechnicianDashboardPage()
 }
 
+function guardRoute(route: Route): Route {
+  const auth = loadAuth()
+  if (route === 'resources' && auth?.role === 'TECHNICIAN') return 'technician'
+  return route
+}
+
 function render() {
-  const route = getRouteFromHash()
+  const route = guardRoute(getRouteFromHash())
   const hashValue = getHashValue()
   app.innerHTML = `
     ${createNavbar()}

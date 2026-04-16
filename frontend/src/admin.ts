@@ -1,4 +1,6 @@
 import { clearAuth, getJson, loadAuth, postJson, type AuthResponse } from './api'
+import { createBookingsPage, initBookingsPage } from './bookings'
+import { createResourcesPage, initResourcesPage } from './resources'
 
 type AdminCheck = {
   isAdmin: boolean
@@ -59,6 +61,41 @@ export function createAdminDashboardPage() {
         .admin-layout {
           grid-template-columns: 17rem 1fr;
         }
+      }
+
+      /* Embed the standalone Resources page inside admin tabs */
+      #admin-tab-resources > main {
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+      }
+      /* The standalone resources page is centered with max-width + its own padding.
+         When embedded inside admin, make it use the admin content width. */
+      #admin-tab-resources > main > section {
+        max-width: 100% !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+      }
+      /* Make the resource cards grid look good inside the admin content area */
+      #admin-tab-resources #resource-list {
+        grid-template-columns: repeat(auto-fit, minmax(320px, 360px)) !important;
+        justify-content: center;
+      }
+
+      /* Embed the standalone Bookings page inside admin tabs */
+      #admin-tab-bookings > main {
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+      }
+      #admin-tab-bookings > main > section {
+        max-width: 100% !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
       }
 
       /* ── Sidebar shell ── */
@@ -386,7 +423,7 @@ export function createAdminDashboardPage() {
               <!-- Group: Management -->
               <div class="admin-nav-group">Management</div>
 
-              <a class="admin-nav-item" href="#resources">
+              <a class="admin-nav-item" href="#admin" data-admin-nav="resources">
                 <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
                   <polyline points="9 22 9 12 15 12 15 22"/>
@@ -395,15 +432,15 @@ export function createAdminDashboardPage() {
                 <svg class="admin-nav-chevron" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
               </a>
 
-              <a class="admin-nav-item" href="#bookings">
+              <a class="admin-nav-item" href="#admin" data-admin-nav="bookings">
                 <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
                   <line x1="16" y1="2" x2="16" y2="6"/>
                   <line x1="8" y1="2" x2="8" y2="6"/>
                   <line x1="3" y1="10" x2="21" y2="10"/>
                 </svg>
-                Booking
-                <span class="admin-nav-badge">New</span>
+                Bookings
+                <svg class="admin-nav-chevron" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
               </a>
 
               <a class="admin-nav-item" href="#tickets">
@@ -433,7 +470,7 @@ export function createAdminDashboardPage() {
 
           <!-- ══ MAIN CONTENT ══ -->
           <div class="glass shadow-soft rounded-3xl p-8 sm:p-10">
-            <div class="flex items-start justify-between gap-6 flex-wrap">
+            <div id="admin-welcome" class="flex items-start justify-between gap-6 flex-wrap">
               <div>
                 <div class="inline-flex items-center gap-2 rounded-full bg-indigo-600 px-3 py-1 text-xs font-black uppercase tracking-widest text-white">Admin Dashboard</div>
                 <h1 class="mt-5 text-3xl sm:text-4xl font-black tracking-tight text-white">Welcome, ${escapeHtml(displayName)}</h1>
@@ -443,30 +480,61 @@ export function createAdminDashboardPage() {
               </div>
               <div class="flex gap-2">
                 <a class="btn btn-outline" href="#dashboard">Student View</a>
-                <a class="btn btn-primary" href="#resources">View Resources</a>
+                <button class="btn btn-primary" type="button" data-admin-open="resources">View Resources</button>
               </div>
-            </div>
-
-            <div class="mt-8 flex flex-wrap gap-2">
-              <button class="btn btn-primary" type="button" data-admin-tab="overview">Overview</button>
-              <button class="btn btn-outline" type="button" data-admin-tab="technicians">Technicians</button>
             </div>
 
             <div id="admin-tab-overview" class="mt-10">
               <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                ${metricCard('Users', 'Manage student accounts', 'Open', '#dashboard')}
-                ${metricCard('Facilities', 'Assets &amp; facilities inventory', 'Open', '#resources')}
-                ${metricCard('Bookings', 'Approve or review bookings', 'Open', '#bookings')}
-                ${metricCard('Tickets', 'Handle support requests', 'Open', '#tickets')}
+                <div class="card p-5 ring-soft flex items-center gap-4">
+                  <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-300 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                  </div>
+                  <div class="flex flex-col justify-center min-w-0">
+                    <div id="admin-stat-total-resources" class="text-2xl font-black text-white leading-none tabular-nums tracking-tight" aria-live="polite">0</div>
+                    <div class="mt-1 text-sm text-slate-300 truncate">Total Resources</div>
+                  </div>
+                </div>
+
+                <div class="card p-5 ring-soft flex items-center gap-4">
+                  <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                  </div>
+                  <div class="flex flex-col justify-center min-w-0">
+                    <div id="admin-stat-available-now" class="text-2xl font-black text-white leading-none tabular-nums tracking-tight" aria-live="polite">0</div>
+                    <div class="mt-1 text-sm text-slate-300 truncate">Available Now</div>
+                  </div>
+                </div>
+
+                <div class="card p-5 ring-soft flex items-center gap-4">
+                  <div class="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-300 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  </div>
+                  <div class="flex flex-col justify-center min-w-0">
+                    <div id="admin-stat-pending-bookings" class="text-2xl font-black text-white leading-none tabular-nums tracking-tight" aria-live="polite">0</div>
+                    <div class="mt-1 text-sm text-slate-300 truncate">Pending Bookings</div>
+                  </div>
+                </div>
+
+                <div class="card p-5 ring-soft flex items-center gap-4">
+                  <div class="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-300 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/><path d="M6 9h12"/><path d="M6 15h12"/></svg>
+                  </div>
+                  <div class="flex flex-col justify-center min-w-0">
+                    <div id="admin-stat-open-tickets" class="text-2xl font-black text-white leading-none tabular-nums tracking-tight" aria-live="polite">0</div>
+                    <div class="mt-1 text-sm text-slate-300 truncate">Open Tickets</div>
+                  </div>
+                </div>
               </div>
+
 
               <div class="mt-8 grid gap-4 lg:grid-cols-2">
                 ${panel(
                   'Quick actions',
                   `<div class="grid gap-3">
-                    <a class="btn btn-outline w-full" href="#resources">Add / update facility</a>
+                    <button class="btn btn-outline w-full" type="button" data-admin-open="resources">Add / update facility</button>
+                    <button class="btn btn-outline w-full" type="button" data-admin-open="bookings">View pending bookings</button>
                     <a class="btn btn-outline w-full" href="#tickets">Review new tickets</a>
-                    <a class="btn btn-outline w-full" href="#bookings">View pending bookings</a>
                   </div>`
                 )}
                 ${panel(
@@ -478,6 +546,10 @@ export function createAdminDashboardPage() {
                 )}
               </div>
             </div>
+
+            <div id="admin-tab-resources" class="hidden"></div>
+
+            <div id="admin-tab-bookings" class="hidden mt-10"></div>
 
             <div id="admin-tab-technicians" class="hidden mt-10">
               <div class="grid gap-4 lg:grid-cols-2">
@@ -521,16 +593,6 @@ export function createAdminDashboardPage() {
         </div>
       </section>
     </main>
-  `
-}
-
-function metricCard(title: string, desc: string, action: string, href: string) {
-  return `
-    <a href="${href}" class="card p-6 ring-soft hover:bg-white/10 transition-colors">
-      <div class="text-sm font-black text-white">${title}</div>
-      <div class="mt-2 text-sm text-slate-300">${desc}</div>
-      <div class="mt-4 inline-flex text-xs font-black text-indigo-300">${action} →</div>
-    </a>
   `
 }
 
@@ -581,6 +643,64 @@ export function initAdminDashboardPage() {
 
   const overview = document.getElementById('admin-tab-overview')
   const technicians = document.getElementById('admin-tab-technicians')
+  const resources = document.getElementById('admin-tab-resources')
+  const bookings = document.getElementById('admin-tab-bookings')
+
+  const welcome = document.getElementById('admin-welcome')
+
+  let resourcesInitialized = false
+  const ensureResourcesInitialized = () => {
+    if (resourcesInitialized) return
+    if (!resources) return
+    resources.innerHTML = createResourcesPage()
+    initResourcesPage()
+    resourcesInitialized = true
+  }
+
+  let bookingsInitialized = false
+  const ensureBookingsInitialized = () => {
+    if (bookingsInitialized) return
+    if (!bookings) return
+    bookings.innerHTML = createBookingsPage({ hideRequestForm: true })
+    initBookingsPage({ hideRequestForm: true })
+    bookingsInitialized = true
+  }
+
+  // ── Analytics stats ──
+  type AdminResource = { status: 'ACTIVE' | 'OUT_OF_SERVICE' }
+  type AdminBooking = { status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED' }
+  type AdminTicket = { status: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED' | 'REJECTED' }
+
+  const statTotalResources = document.getElementById('admin-stat-total-resources')
+  const statAvailableNow = document.getElementById('admin-stat-available-now')
+  const statPendingBookings = document.getElementById('admin-stat-pending-bookings')
+  const statOpenTickets = document.getElementById('admin-stat-open-tickets')
+
+  const setStat = (el: HTMLElement | null, value: number) => {
+    if (!el) return
+    el.textContent = String(value)
+  }
+
+  const loadAdminStats = async () => {
+    try {
+      const adminQs = `admin=true&userId=${encodeURIComponent(String(adminUserId))}`
+      const [resResources, resBookings, resTickets] = await Promise.all([
+        getJson<AdminResource[]>('/resources'),
+        getJson<AdminBooking[]>(`/bookings?${adminQs}`),
+        getJson<AdminTicket[]>(`/maintenance-tickets?${adminQs}`),
+      ])
+
+      setStat(statTotalResources, resResources.length)
+      setStat(statAvailableNow, resResources.filter((r) => r.status === 'ACTIVE').length)
+      setStat(statPendingBookings, resBookings.filter((b) => b.status === 'PENDING').length)
+      setStat(statOpenTickets, resTickets.filter((t) => t.status === 'OPEN').length)
+    } catch {
+      setStat(statTotalResources, 0)
+      setStat(statAvailableNow, 0)
+      setStat(statPendingBookings, 0)
+      setStat(statOpenTickets, 0)
+    }
+  }
 
   // ── Sidebar nav active-state wiring ──
   const sidebarNavItems = Array.from(
@@ -594,9 +714,15 @@ export function initAdminDashboardPage() {
   const tabButtons = Array.from(
     document.querySelectorAll<HTMLButtonElement>('button[data-admin-tab]')
   )
-  const setTab = (tab: 'overview' | 'technicians') => {
+  const setTab = (tab: 'overview' | 'technicians' | 'resources' | 'bookings') => {
     overview?.classList.toggle('hidden', tab !== 'overview')
     technicians?.classList.toggle('hidden', tab !== 'technicians')
+    resources?.classList.toggle('hidden', tab !== 'resources')
+    bookings?.classList.toggle('hidden', tab !== 'bookings')
+
+    // Hide the overview welcome header inside embedded tabs (Facilities).
+    welcome?.classList.toggle('hidden', tab === 'resources')
+
     setSidebarActive(tab)
     tabButtons.forEach((b) => {
       const isActive = b.dataset.adminTab === tab
@@ -607,22 +733,46 @@ export function initAdminDashboardPage() {
 
   tabButtons.forEach((b) => {
     b.addEventListener('click', () => {
-      const tab = (b.dataset.adminTab || 'overview') as 'overview' | 'technicians'
+      const tab = (b.dataset.adminTab || 'overview') as 'overview' | 'technicians' | 'resources' | 'bookings'
       setTab(tab)
+      if (tab === 'overview') void loadAdminStats()
       if (tab === 'technicians') void loadTechnicians()
+      if (tab === 'resources') ensureResourcesInitialized()
+      if (tab === 'bookings') ensureBookingsInitialized()
     })
   })
 
   // Wire sidebar nav items to switch tabs
   sidebarNavItems.forEach((navEl) => {
     navEl.addEventListener('click', (e) => {
-      const nav = navEl.dataset.adminNav
+      const nav = navEl.dataset.adminNav as 'overview' | 'technicians' | 'resources' | 'bookings' | undefined
       if (!nav) return
-      if (nav === 'overview' || nav === 'technicians') {
+      if (nav === 'overview' || nav === 'technicians' || nav === 'resources' || nav === 'bookings') {
         e.preventDefault()
         setTab(nav)
+        if (nav === 'overview') void loadAdminStats()
         if (nav === 'technicians') void loadTechnicians()
+        if (nav === 'resources') ensureResourcesInitialized()
+        if (nav === 'bookings') ensureBookingsInitialized()
       }
+    })
+  })
+
+  // Open facilities/resources tab without hash navigation
+  document.querySelectorAll<HTMLElement>('[data-admin-open="resources"]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.preventDefault()
+      setTab('resources')
+      ensureResourcesInitialized()
+    })
+  })
+
+  // Open bookings tab without hash navigation
+  document.querySelectorAll<HTMLElement>('[data-admin-open="bookings"]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.preventDefault()
+      setTab('bookings')
+      ensureBookingsInitialized()
     })
   })
 
@@ -729,4 +879,5 @@ export function initAdminDashboardPage() {
   })
 
   setTab('overview')
+  void loadAdminStats()
 }

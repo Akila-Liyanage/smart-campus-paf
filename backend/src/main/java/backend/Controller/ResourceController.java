@@ -6,7 +6,10 @@ import backend.Dto.Resource.ResourceStatusUpdateRequest;
 import backend.Model.ResourceModel;
 import backend.Model.ResourceStatus;
 import backend.Model.ResourceType;
+import backend.Model.UserModel;
+import backend.Model.UserRole;
 import backend.Repository.ResourceRepository;
+import backend.Repository.UserRepository;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -25,13 +28,16 @@ import java.util.List;
 public class ResourceController {
 
     private final ResourceRepository resourceRepository;
+    private final UserRepository userRepository;
 
-    public ResourceController(ResourceRepository resourceRepository) {
+    public ResourceController(ResourceRepository resourceRepository, UserRepository userRepository) {
         this.resourceRepository = resourceRepository;
+        this.userRepository = userRepository;
     }
 
     @PostMapping("/resources")
-    public ResourceResponse create(@RequestBody ResourceRequest req) {
+    public ResourceResponse create(@RequestParam("adminUserId") Long adminUserId, @RequestBody ResourceRequest req) {
+        requireAdmin(adminUserId);
         ResourceModel model = new ResourceModel();
         apply(model, req, true);
         ResourceModel saved = resourceRepository.save(model);
@@ -89,7 +95,12 @@ public class ResourceController {
     }
 
     @PutMapping("/resources/{id}")
-    public ResourceResponse update(@PathVariable Long id, @RequestBody ResourceRequest req) {
+    public ResourceResponse update(
+            @PathVariable Long id,
+            @RequestParam("adminUserId") Long adminUserId,
+            @RequestBody ResourceRequest req
+    ) {
+        requireAdmin(adminUserId);
         ResourceModel model = resourceRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Resource not found"));
         apply(model, req, false);
@@ -98,7 +109,12 @@ public class ResourceController {
     }
 
     @PatchMapping("/resources/{id}/status")
-    public ResourceResponse updateStatus(@PathVariable Long id, @RequestBody ResourceStatusUpdateRequest req) {
+    public ResourceResponse updateStatus(
+            @PathVariable Long id,
+            @RequestParam("adminUserId") Long adminUserId,
+            @RequestBody ResourceStatusUpdateRequest req
+    ) {
+        requireAdmin(adminUserId);
         if (req == null || req.getStatus() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "status is required");
         }
@@ -110,11 +126,32 @@ public class ResourceController {
     }
 
     @DeleteMapping("/resources/{id}")
-    public void delete(@PathVariable Long id) {
+    public void delete(@PathVariable Long id, @RequestParam("adminUserId") Long adminUserId) {
+        requireAdmin(adminUserId);
         if (!resourceRepository.existsById(id)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Resource not found");
         }
         resourceRepository.deleteById(id);
+    }
+
+    private void requireAdmin(Long adminUserId) {
+        if (adminUserId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "adminUserId is required");
+        }
+
+        UserModel user = userRepository.findById(adminUserId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+
+        boolean isAdmin = user.getRole() == UserRole.ADMIN || isAdminIdentity(user);
+        if (!isAdmin) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Admin access required");
+        }
+    }
+
+    private static boolean isAdminIdentity(UserModel user) {
+        String u = user.getUsername() == null ? "" : user.getUsername().trim().toLowerCase();
+        String e = user.getEmail() == null ? "" : user.getEmail().trim().toLowerCase();
+        return "admin".equals(u) || "admin@campus.com".equals(e);
     }
 
     private void apply(ResourceModel model, ResourceRequest req, boolean isCreate) {

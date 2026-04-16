@@ -9,7 +9,7 @@ export type AuthResponse = {
 
 function getApiBase() {
   const base = import.meta.env.VITE_API_BASE as string | undefined
-  return (base && base.trim()) || 'http://localhost:8081'
+  return (base && base.trim()) || 'http://localhost:8080'
 }
 
 async function requestJson<TResponse>(method: string, path: string, body?: unknown): Promise<TResponse> {

@@ -82,8 +82,8 @@ export function createBookingsPage(options: BookingsPageOptions = {}) {
       ? ''
       : `
         <div id="booking-create-modal" class="hidden fixed inset-0 z-50">
-          <div class="absolute inset-0 bg-black/50" data-modal-close="true" aria-hidden="true"></div>
-          <div class="relative h-full w-full overflow-y-auto p-4 sm:p-6">
+          <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" data-modal-close="true" aria-hidden="true"></div>
+          <div class="relative h-full w-full overflow-y-auto p-4 sm:p-6 flex items-start sm:items-center justify-center">
             <div class="mx-auto w-[min(96vw,820px)]">
               <div class="card ring-soft border border-slate-700/50 bg-slate-800/80 overflow-hidden">
                 <div class="flex items-start justify-between gap-4 p-5 border-b border-slate-700/50 bg-slate-900">

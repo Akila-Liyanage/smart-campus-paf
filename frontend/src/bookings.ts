@@ -1,5 +1,14 @@
-import { getJson, loadAuth, patchJson, postJson } from './api'
-import { isAdminUser } from './admin'
+import { getJson, loadAuth, patchJson, postJson, type AuthResponse } from './api'
+
+type BookingsPageOptions = {
+  hideRequestForm?: boolean
+}
+
+function isAdminAccount(auth: AuthResponse | null) {
+  const username = (auth?.username || '').trim().toLowerCase()
+  const email = (auth?.email || '').trim().toLowerCase()
+  return auth?.role === 'ADMIN' || username === 'admin' || email === 'admin@campus.com'
+}
 
 type BookingStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
 
@@ -29,26 +38,64 @@ type BookingResponse = {
   decisionReason: string | null
 }
 
-export function createBookingsPage() {
-  return `
-    <main class="pt-24">
-      <section class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        <div class="glass shadow-soft rounded-3xl p-8 sm:p-10">
-          <div class="inline-flex items-center gap-2 rounded-full bg-indigo-600 px-3 py-1 text-xs font-black uppercase tracking-widest text-white">Bookings</div>
-          <h1 class="mt-5 text-3xl sm:text-4xl font-black tracking-tight text-white">Booking management</h1>
-          <p class="mt-3 text-slate-300 leading-relaxed max-w-3xl">
-            Request bookings for facilities and equipment. Bookings follow workflow: PENDING → APPROVED/REJECTED. Approved bookings can be CANCELLED.
-          </p>
+export function createBookingsPage(options: BookingsPageOptions = {}) {
+  const hideRequestForm = Boolean(options.hideRequestForm)
 
-          <div id="bookings-auth-warning" class="hidden mt-8 rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-900"></div>
+  const listPanel = `
+    <div class="card p-6 ring-soft">
+      <div class="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <div id="bookings-title" class="text-sm font-black text-white">My bookings</div>
+          <div class="mt-1 text-sm text-slate-300">Pending requests and booking history</div>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          ${
+            hideRequestForm
+              ? ''
+              : `<button id="booking-open-create" class="btn btn-primary" type="button">Request booking</button>`
+          }
+          <button id="bookings-refresh" class="btn btn-outline" type="button">Refresh</button>
+        </div>
+      </div>
 
-          <div class="mt-10 grid gap-6 lg:grid-cols-5">
-            <div class="lg:col-span-2">
-              <div class="card p-6 ring-soft">
-                <div class="text-sm font-black text-white">Request a booking</div>
-                <div class="mt-1 text-sm text-slate-300">Choose a resource, date, and time range.</div>
+      <form id="bookings-filter-form" class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <input class="input" name="date" type="date" />
+        <select class="input" name="status">
+          <option value="">All status</option>
+          <option value="PENDING">PENDING</option>
+          <option value="APPROVED">APPROVED</option>
+          <option value="REJECTED">REJECTED</option>
+          <option value="CANCELLED">CANCELLED</option>
+        </select>
+        <input class="input" name="resourceId" type="number" min="1" placeholder="Resource ID (admin)" />
+        <button class="btn btn-primary" type="submit">Apply</button>
+      </form>
 
-                <form id="booking-create-form" class="mt-5 grid gap-3">
+      <div id="bookings-list" class="mt-6 grid gap-3"></div>
+      <div id="bookings-empty" class="hidden mt-6 text-sm text-slate-300">No bookings found.</div>
+      <div id="bookings-error" class="hidden mt-6 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800"></div>
+    </div>
+  `
+
+  const createModal =
+    hideRequestForm
+      ? ''
+      : `
+        <div id="booking-create-modal" class="hidden fixed inset-0 z-50">
+          <div class="absolute inset-0 bg-black/50" data-modal-close="true" aria-hidden="true"></div>
+          <div class="relative h-full w-full overflow-y-auto p-4 sm:p-6">
+            <div class="mx-auto w-[min(96vw,820px)]">
+              <div class="card ring-soft border border-slate-700/50 bg-slate-800/80 overflow-hidden">
+                <div class="flex items-start justify-between gap-4 p-5 border-b border-slate-700/50 bg-slate-900">
+                  <div class="min-w-0">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Request booking</div>
+                    <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-white mt-1">Request a booking</h2>
+                    <div class="mt-1 text-sm text-slate-300">Choose a resource, date, and time range.</div>
+                  </div>
+                  <button id="booking-create-close" type="button" class="btn btn-outline shrink-0">Close</button>
+                </div>
+
+                <form id="booking-create-form" class="p-5 grid gap-3">
                   <div class="grid gap-2">
                     <label class="text-sm font-bold text-slate-200" for="bk-resource">Resource</label>
                     <select id="bk-resource" name="resourceId" class="input" required>
@@ -85,54 +132,53 @@ export function createBookingsPage() {
                   <button id="booking-create-submit" class="btn btn-primary w-full" type="submit">Submit request</button>
                 </form>
               </div>
-            </div>
 
-            <div class="lg:col-span-3">
-              <div class="card p-6 ring-soft">
-                <div class="flex items-start justify-between gap-4 flex-wrap">
-                  <div>
-                    <div id="bookings-title" class="text-sm font-black text-white">My bookings</div>
-                    <div class="mt-1 text-sm text-slate-300">Pending requests and booking history</div>
-                  </div>
-                  <button id="bookings-refresh" class="btn btn-outline">Refresh</button>
-                </div>
-
-                <form id="bookings-filter-form" class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  <input class="input" name="date" type="date" />
-                  <select class="input" name="status">
-                    <option value="">All status</option>
-                    <option value="PENDING">PENDING</option>
-                    <option value="APPROVED">APPROVED</option>
-                    <option value="REJECTED">REJECTED</option>
-                    <option value="CANCELLED">CANCELLED</option>
-                  </select>
-                  <input class="input" name="resourceId" type="number" min="1" placeholder="Resource ID (admin)" />
-                  <button class="btn btn-primary" type="submit">Apply</button>
-                </form>
-
-                <div id="bookings-list" class="mt-6 grid gap-3"></div>
-                <div id="bookings-empty" class="hidden mt-6 text-sm text-slate-300">No bookings found.</div>
-                <div id="bookings-error" class="hidden mt-6 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800"></div>
-              </div>
+              <div class="mt-3 text-center text-xs text-slate-400">Click outside or press Esc to close</div>
             </div>
           </div>
+        </div>
+      `
+
+  return `
+    <main class="pt-24">
+      <section class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        <div class="glass shadow-soft rounded-3xl p-8 sm:p-10">
+          <div class="inline-flex items-center gap-2 rounded-full bg-indigo-600 px-3 py-1 text-xs font-black uppercase tracking-widest text-white">Bookings</div>
+          <h1 class="mt-5 text-3xl sm:text-4xl font-black tracking-tight text-white">Booking management</h1>
+          <p class="mt-3 text-slate-300 leading-relaxed max-w-3xl">
+            Request bookings for facilities and equipment. Bookings follow workflow: PENDING → APPROVED/REJECTED. Approved bookings can be CANCELLED.
+          </p>
+
+          <div id="bookings-auth-warning" class="hidden mt-8 rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-900"></div>
+
+          <div class="mt-10">
+            ${listPanel}
+          </div>
+
+          ${createModal}
         </div>
       </section>
     </main>
   `
 }
 
-export function initBookingsPage() {
+export function initBookingsPage(options: BookingsPageOptions = {}) {
   const auth = loadAuth()
-  const userId = auth?.userId || null
-  const admin = isAdminUser(auth, auth?.username || auth?.email || '')
+  const userId = typeof auth?.userId === 'number' ? auth.userId : null
+  const admin = isAdminAccount(auth)
+  const hideRequestForm = Boolean(options.hideRequestForm)
 
   const warning = document.getElementById('bookings-auth-warning')
+
   const createForm = document.getElementById('booking-create-form') as HTMLFormElement | null
   const createError = document.getElementById('booking-create-error')
   const createSuccess = document.getElementById('booking-create-success')
   const createSubmit = document.getElementById('booking-create-submit') as HTMLButtonElement | null
   const resourceSelect = document.getElementById('bk-resource') as HTMLSelectElement | null
+
+  const openCreateBtn = document.getElementById('booking-open-create') as HTMLButtonElement | null
+  const createModal = document.getElementById('booking-create-modal')
+  const createCloseBtn = document.getElementById('booking-create-close') as HTMLButtonElement | null
 
   const listEl = document.getElementById('bookings-list')
   const emptyEl = document.getElementById('bookings-empty')
@@ -141,8 +187,20 @@ export function initBookingsPage() {
   const filterForm = document.getElementById('bookings-filter-form') as HTMLFormElement | null
   const title = document.getElementById('bookings-title')
 
-  if (!warning || !createForm || !createError || !createSuccess || !createSubmit || !resourceSelect) return
+  if (!warning) return
   if (!listEl || !emptyEl || !errorEl || !filterForm || !title) return
+
+  const hasCreateForm = Boolean(
+    createForm &&
+      createError &&
+      createSuccess &&
+      createSubmit &&
+      resourceSelect &&
+      openCreateBtn &&
+      createModal &&
+      createCloseBtn
+  )
+  if (!hideRequestForm && !hasCreateForm) return
 
   title.textContent = admin ? 'All bookings (admin)' : 'My bookings'
 
@@ -167,9 +225,15 @@ export function initBookingsPage() {
   }
 
   const loadResources = async () => {
+    if (!hasCreateForm) return
+
+    const rs = resourceSelect as HTMLSelectElement
+    const submit = createSubmit as HTMLButtonElement
+    const errEl = createError as HTMLElement
+
     try {
       const resources = await getJson<ResourceResponse[]>('/resources?status=ACTIVE')
-      resourceSelect.innerHTML = `
+      rs.innerHTML = `
         <option value="">Select a resource…</option>
         ${resources
           .map((r) => {
@@ -178,15 +242,15 @@ export function initBookingsPage() {
           })
           .join('')}
       `
-      resourceSelect.disabled = !userId
-      if (userId) createSubmit.disabled = false
+      rs.disabled = !userId
+      if (userId) submit.disabled = false
     } catch (e) {
-      resourceSelect.innerHTML = `<option value="">Failed to load resources</option>`
-      resourceSelect.disabled = true
-      createSubmit.disabled = true
-      createError.textContent =
+      rs.innerHTML = `<option value="">Failed to load resources</option>`
+      rs.disabled = true
+      submit.disabled = true
+      errEl.textContent =
         'Cannot load resources from the backend. Please ensure the backend is running and try again.'
-      createError.classList.remove('hidden')
+      errEl.classList.remove('hidden')
     }
   }
 
@@ -228,9 +292,11 @@ export function initBookingsPage() {
   }
 
   if (!userId) {
-    showWarning('Please login to request and view bookings.')
-    createSubmit.disabled = true
-    resourceSelect.disabled = true
+    showWarning(hideRequestForm ? 'Please login to view bookings.' : 'Please login to request and view bookings.')
+    if (hasCreateForm) {
+      ;(createSubmit as HTMLButtonElement).disabled = true
+      ;(resourceSelect as HTMLSelectElement).disabled = true
+    }
   } else {
     clearWarning()
   }
@@ -242,62 +308,110 @@ export function initBookingsPage() {
 
   refreshBtn?.addEventListener('click', () => void load())
 
-  createForm.addEventListener('submit', async (e) => {
-    e.preventDefault()
-    createError.classList.add('hidden')
-    createSuccess.classList.add('hidden')
+  if (hasCreateForm && !hideRequestForm) {
+    const form = createForm as HTMLFormElement
+    const errEl = createError as HTMLElement
+    const okEl = createSuccess as HTMLElement
+    const submit = createSubmit as HTMLButtonElement
+    const modal = createModal as HTMLElement
+    const openBtn = openCreateBtn as HTMLButtonElement
+    const closeBtn = createCloseBtn as HTMLButtonElement
 
-    if (!userId) {
-      createError.textContent = 'Please login first.'
-      createError.classList.remove('hidden')
-      return
+    let resourcesLoaded = false
+
+    const clearCreateMessages = () => {
+      errEl.classList.add('hidden')
+      okEl.classList.add('hidden')
+      errEl.textContent = ''
+      okEl.textContent = ''
     }
 
-    const fd = new FormData(createForm)
-    const resourceIdRaw = String(fd.get('resourceId') || '').trim()
-    const resourceId = Number(resourceIdRaw)
-    const date = String(fd.get('date') || '').trim()
-    const startTime = String(fd.get('startTime') || '').trim()
-    const endTime = String(fd.get('endTime') || '').trim()
-    const purpose = String(fd.get('purpose') || '').trim()
-    const expectedRaw = String(fd.get('expectedAttendees') || '').trim()
-    const expectedAttendees = expectedRaw ? Number(expectedRaw) : null
-
-    const validationError = validateCreate({ resourceId, date, startTime, endTime })
-    if (validationError) {
-      createError.textContent = validationError
-      createError.classList.remove('hidden')
-      return
+    const closeCreate = () => {
+      modal.classList.add('hidden')
+      document.body.classList.remove('overflow-hidden')
+      openBtn.focus()
     }
 
-    createSubmit.disabled = true
-    createSubmit.textContent = 'Submitting…'
+    const openCreate = () => {
+      clearCreateMessages()
+      modal.classList.remove('hidden')
+      document.body.classList.add('overflow-hidden')
+      closeBtn.focus()
 
-    try {
-      await postJson<BookingResponse>('/bookings', {
-        resourceId,
-        userId,
-        date,
-        startTime,
-        endTime,
-        purpose: purpose || null,
-        expectedAttendees: Number.isFinite(expectedAttendees as number) ? expectedAttendees : null,
-      })
-      createSuccess.textContent = 'Booking request submitted (PENDING)'
-      createSuccess.classList.remove('hidden')
-      createForm.reset()
-      await load()
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to submit booking'
-      createError.textContent = humanizeNetworkError(msg)
-      createError.classList.remove('hidden')
-    } finally {
-      createSubmit.disabled = false
-      createSubmit.textContent = 'Submit request'
+      if (!resourcesLoaded) {
+        resourcesLoaded = true
+        void loadResources()
+      }
     }
-  })
 
-  void loadResources()
+    openBtn.addEventListener('click', openCreate)
+    closeBtn.addEventListener('click', closeCreate)
+
+    modal.addEventListener('click', (e) => {
+      const target = e.target as Element | null
+      if (target?.closest('[data-modal-close="true"]')) closeCreate()
+    })
+
+    modal.addEventListener('keydown', (e) => {
+      const ev = e as KeyboardEvent
+      if (ev.key === 'Escape' && !modal.classList.contains('hidden')) closeCreate()
+    })
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault()
+      clearCreateMessages()
+
+      if (!userId) {
+        errEl.textContent = 'Please login first.'
+        errEl.classList.remove('hidden')
+        return
+      }
+
+      const fd = new FormData(form)
+      const resourceIdRaw = String(fd.get('resourceId') || '').trim()
+      const resourceId = Number(resourceIdRaw)
+      const date = String(fd.get('date') || '').trim()
+      const startTime = String(fd.get('startTime') || '').trim()
+      const endTime = String(fd.get('endTime') || '').trim()
+      const purpose = String(fd.get('purpose') || '').trim()
+      const expectedRaw = String(fd.get('expectedAttendees') || '').trim()
+      const expectedAttendees = expectedRaw ? Number(expectedRaw) : null
+
+      const validationError = validateCreate({ resourceId, date, startTime, endTime })
+      if (validationError) {
+        errEl.textContent = validationError
+        errEl.classList.remove('hidden')
+        return
+      }
+
+      submit.disabled = true
+      submit.textContent = 'Submitting…'
+
+      try {
+        await postJson<BookingResponse>('/bookings', {
+          resourceId,
+          userId,
+          date,
+          startTime,
+          endTime,
+          purpose: purpose || null,
+          expectedAttendees: Number.isFinite(expectedAttendees as number) ? expectedAttendees : null,
+        })
+        okEl.textContent = 'Booking request submitted (PENDING)'
+        okEl.classList.remove('hidden')
+        form.reset()
+        await load()
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to submit booking'
+        errEl.textContent = humanizeNetworkError(msg)
+        errEl.classList.remove('hidden')
+      } finally {
+        submit.disabled = false
+        submit.textContent = 'Submit request'
+      }
+    })
+  }
+
   void load()
 }
 

@@ -336,6 +336,13 @@
     pointer-events: none;
   }
 
+  /* Resources: Edit icon hover should match theme (fixes dark hover in light mode) */
+  [data-resource-actions="true"] button[data-action="edit"]:hover,
+  [data-resource-actions="true"] button[data-action="edit"]:focus-visible {
+    color: var(--accent);
+    background-color: color-mix(in srgb, var(--accent) 12%, var(--card));
+  }
+
   /* ── Light-mode: card shadows get a purple tint ── */
   html[data-theme='light'] .shadow-soft {
     box-shadow:

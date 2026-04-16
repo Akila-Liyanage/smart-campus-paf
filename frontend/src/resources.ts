@@ -55,7 +55,6 @@ export function createResourcesPage() {
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
                   <h2 class="text-xl font-bold text-white">Resource Management</h2>
-                  <span class="text-xs bg-indigo-500 text-white px-2 py-1 rounded font-semibold tracking-wide">ADMIN</span>
                 </div>
                 <div class="mt-1 text-sm text-slate-300">Add a new resource, or use “Edit” on a card to update.</div>
               </div>

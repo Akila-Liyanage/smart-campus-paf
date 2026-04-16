@@ -25,7 +25,7 @@ export function createAdminDashboardPage() {
   if (!isAdmin) {
     return `
       <main class="pt-24">
-        <section class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        <section class="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
           <div class="glass shadow-soft rounded-3xl p-8 sm:p-10">
             <div class="inline-flex items-center gap-2 rounded-full bg-indigo-600 px-3 py-1 text-xs font-black uppercase tracking-widest text-white">Admin</div>
             <h1 class="mt-5 text-3xl sm:text-4xl font-black tracking-tight text-white">Access denied</h1>
@@ -392,7 +392,7 @@ export function createAdminDashboardPage() {
     </style>
 
     <main class="pt-24">
-      <section class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+      <section class="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
         <div class="admin-layout">
 
           <!-- ══ NEXT-LEVEL SIDEBAR ══ -->

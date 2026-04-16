@@ -43,8 +43,8 @@ export function createNavbar() {
 
             <nav class="hidden md:flex items-center gap-2">
               ${navLink(current, 'dashboard', 'Dashboard')}
-              ${navLink(current, 'schedule', 'Schedule')}
               ${auth?.role === 'TECHNICIAN' ? '' : navLink(current, 'resources', 'Resources')}
+              ${navLink(current, 'bookings', 'Bookings')}
               ${navLink(current, 'tickets', 'Tickets')}
             </nav>
 
@@ -88,8 +88,8 @@ export function createNavbar() {
           <div id="nav-menu" class="md:hidden hidden px-4 py-3 sm:px-6" style="border-top: 1px solid var(--border);">
             <div class="grid gap-2 text-sm font-semibold" style="color: var(--muted);">
               ${navLink(current, 'dashboard', 'Dashboard')}
-              ${navLink(current, 'schedule', 'Schedule')}
               ${auth?.role === 'TECHNICIAN' ? '' : navLink(current, 'resources', 'Resources')}
+              ${navLink(current, 'bookings', 'Bookings')}
               ${navLink(current, 'tickets', 'Tickets')}
               ${
                 isAuthed

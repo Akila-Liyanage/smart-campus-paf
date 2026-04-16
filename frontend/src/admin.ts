@@ -1,4 +1,5 @@
 import { clearAuth, getJson, loadAuth, postJson, type AuthResponse } from './api'
+import { createBookingsPage, initBookingsPage } from './bookings'
 import { createResourcesPage, initResourcesPage } from './resources'
 
 type AdminCheck = {
@@ -80,6 +81,19 @@ export function createAdminDashboardPage() {
       #admin-tab-resources #resource-list {
         grid-template-columns: repeat(auto-fit, minmax(320px, 360px)) !important;
         justify-content: center;
+      }
+
+      /* Embed the standalone Bookings page inside admin tabs */
+      #admin-tab-bookings > main {
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+      }
+      #admin-tab-bookings > main > section {
+        max-width: 100% !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
       }
 
       /* ── Sidebar shell ── */
@@ -416,15 +430,15 @@ export function createAdminDashboardPage() {
                 <svg class="admin-nav-chevron" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
               </a>
 
-              <a class="admin-nav-item" href="#bookings">
+              <a class="admin-nav-item" href="#admin" data-admin-nav="bookings">
                 <svg class="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
                   <line x1="16" y1="2" x2="16" y2="6"/>
                   <line x1="8" y1="2" x2="8" y2="6"/>
                   <line x1="3" y1="10" x2="21" y2="10"/>
                 </svg>
-                Booking
-                <span class="admin-nav-badge">New</span>
+                Bookings
+                <svg class="admin-nav-chevron" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
               </a>
 
               <a class="admin-nav-item" href="#tickets">
@@ -472,6 +486,7 @@ export function createAdminDashboardPage() {
               <button class="btn btn-primary" type="button" data-admin-tab="overview">Overview</button>
               <button class="btn btn-outline" type="button" data-admin-tab="technicians">Technicians</button>
               <button class="btn btn-outline" type="button" data-admin-tab="resources">Facilities</button>
+              <button class="btn btn-outline" type="button" data-admin-tab="bookings">Bookings</button>
             </div>
 
             <div id="admin-tab-overview" class="mt-10">
@@ -523,8 +538,8 @@ export function createAdminDashboardPage() {
                   'Quick actions',
                   `<div class="grid gap-3">
                     <button class="btn btn-outline w-full" type="button" data-admin-open="resources">Add / update facility</button>
+                    <button class="btn btn-outline w-full" type="button" data-admin-open="bookings">View pending bookings</button>
                     <a class="btn btn-outline w-full" href="#tickets">Review new tickets</a>
-                    <a class="btn btn-outline w-full" href="#bookings">View pending bookings</a>
                   </div>`
                 )}
                 ${panel(
@@ -538,6 +553,8 @@ export function createAdminDashboardPage() {
             </div>
 
             <div id="admin-tab-resources" class="hidden mt-10"></div>
+
+            <div id="admin-tab-bookings" class="hidden mt-10"></div>
 
             <div id="admin-tab-technicians" class="hidden mt-10">
               <div class="grid gap-4 lg:grid-cols-2">
@@ -632,6 +649,7 @@ export function initAdminDashboardPage() {
   const overview = document.getElementById('admin-tab-overview')
   const technicians = document.getElementById('admin-tab-technicians')
   const resources = document.getElementById('admin-tab-resources')
+  const bookings = document.getElementById('admin-tab-bookings')
 
   let resourcesInitialized = false
   const ensureResourcesInitialized = () => {
@@ -640,6 +658,15 @@ export function initAdminDashboardPage() {
     resources.innerHTML = createResourcesPage()
     initResourcesPage()
     resourcesInitialized = true
+  }
+
+  let bookingsInitialized = false
+  const ensureBookingsInitialized = () => {
+    if (bookingsInitialized) return
+    if (!bookings) return
+    bookings.innerHTML = createBookingsPage({ hideRequestForm: true })
+    initBookingsPage({ hideRequestForm: true })
+    bookingsInitialized = true
   }
 
   // ── Analytics stats ──
@@ -690,10 +717,11 @@ export function initAdminDashboardPage() {
   const tabButtons = Array.from(
     document.querySelectorAll<HTMLButtonElement>('button[data-admin-tab]')
   )
-  const setTab = (tab: 'overview' | 'technicians' | 'resources') => {
+  const setTab = (tab: 'overview' | 'technicians' | 'resources' | 'bookings') => {
     overview?.classList.toggle('hidden', tab !== 'overview')
     technicians?.classList.toggle('hidden', tab !== 'technicians')
     resources?.classList.toggle('hidden', tab !== 'resources')
+    bookings?.classList.toggle('hidden', tab !== 'bookings')
     setSidebarActive(tab)
     tabButtons.forEach((b) => {
       const isActive = b.dataset.adminTab === tab
@@ -704,25 +732,27 @@ export function initAdminDashboardPage() {
 
   tabButtons.forEach((b) => {
     b.addEventListener('click', () => {
-      const tab = (b.dataset.adminTab || 'overview') as 'overview' | 'technicians' | 'resources'
+      const tab = (b.dataset.adminTab || 'overview') as 'overview' | 'technicians' | 'resources' | 'bookings'
       setTab(tab)
       if (tab === 'overview') void loadAdminStats()
       if (tab === 'technicians') void loadTechnicians()
       if (tab === 'resources') ensureResourcesInitialized()
+      if (tab === 'bookings') ensureBookingsInitialized()
     })
   })
 
   // Wire sidebar nav items to switch tabs
   sidebarNavItems.forEach((navEl) => {
     navEl.addEventListener('click', (e) => {
-      const nav = navEl.dataset.adminNav as 'overview' | 'technicians' | 'resources' | undefined
+      const nav = navEl.dataset.adminNav as 'overview' | 'technicians' | 'resources' | 'bookings' | undefined
       if (!nav) return
-      if (nav === 'overview' || nav === 'technicians' || nav === 'resources') {
+      if (nav === 'overview' || nav === 'technicians' || nav === 'resources' || nav === 'bookings') {
         e.preventDefault()
         setTab(nav)
         if (nav === 'overview') void loadAdminStats()
         if (nav === 'technicians') void loadTechnicians()
         if (nav === 'resources') ensureResourcesInitialized()
+        if (nav === 'bookings') ensureBookingsInitialized()
       }
     })
   })
@@ -733,6 +763,15 @@ export function initAdminDashboardPage() {
       e.preventDefault()
       setTab('resources')
       ensureResourcesInitialized()
+    })
+  })
+
+  // Open bookings tab without hash navigation
+  document.querySelectorAll<HTMLElement>('[data-admin-open="bookings"]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.preventDefault()
+      setTab('bookings')
+      ensureBookingsInitialized()
     })
   })
 

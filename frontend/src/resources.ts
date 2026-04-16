@@ -172,6 +172,62 @@ export function createResourcesPage() {
           </div>
         </div>
 
+        <!-- Booking Modal -->
+        <div id="resource-book-modal" class="hidden fixed inset-0 z-50">
+          <div class="absolute inset-0 bg-black/50" data-modal-close="true" aria-hidden="true"></div>
+          <div class="relative h-full w-full overflow-y-auto p-4 sm:p-6">
+            <div class="mx-auto w-[min(96vw,960px)]">
+              <div class="card ring-soft border border-slate-700/50 bg-slate-800/80 overflow-hidden">
+                <div class="flex items-start justify-between gap-4 p-5 border-b border-slate-700/50 bg-slate-900">
+                  <div class="min-w-0">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Request booking</div>
+                    <h2 id="resource-book-title" class="text-2xl sm:text-3xl font-black tracking-tight text-white mt-1 truncate"></h2>
+                    <div id="resource-book-meta" class="mt-1 text-sm text-slate-300 truncate"></div>
+                  </div>
+                  <button id="resource-book-close" type="button" class="btn btn-outline shrink-0">Close</button>
+                </div>
+
+                <form id="resource-book-form" class="p-5 grid gap-4">
+                  <input id="resource-book-resourceId" type="hidden" name="resourceId" />
+
+                  <div class="grid gap-2">
+                    <label class="text-sm font-bold text-slate-200" for="resource-book-date">Date</label>
+                    <input id="resource-book-date" name="date" class="input" type="date" required />
+                  </div>
+
+                  <div class="grid gap-2">
+                    <label class="text-sm font-bold text-slate-200">Time range</label>
+                    <div class="grid grid-cols-2 gap-2">
+                      <input name="startTime" class="input" type="time" required />
+                      <input name="endTime" class="input" type="time" required />
+                    </div>
+                  </div>
+
+                  <div class="grid gap-2">
+                    <label class="text-sm font-bold text-slate-200" for="resource-book-purpose">Purpose</label>
+                    <textarea id="resource-book-purpose" name="purpose" class="input" rows="3" placeholder="e.g., Lecture / Meeting / Lab session"></textarea>
+                  </div>
+
+                  <div class="grid gap-2">
+                    <label class="text-sm font-bold text-slate-200" for="resource-book-attendees">Expected attendees</label>
+                    <input id="resource-book-attendees" name="expectedAttendees" class="input" type="number" min="0" placeholder="Optional" />
+                  </div>
+
+                  <div id="resource-book-error" class="hidden rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800"></div>
+                  <div id="resource-book-success" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800"></div>
+
+                  <div class="flex flex-wrap gap-2 items-center justify-between">
+                    <a href="#bookings" class="btn btn-outline">Go to Bookings</a>
+                    <button id="resource-book-submit" class="btn btn-primary" type="submit">Submit request</button>
+                  </div>
+                </form>
+              </div>
+
+              <div class="mt-3 text-center text-xs text-slate-400">Click outside or press Esc to close</div>
+            </div>
+          </div>
+        </div>
+
       </section>
     </main>
   `
@@ -191,13 +247,26 @@ export function initResourcesPage() {
   const detailContent = document.getElementById('resource-detail-content')
   const detailCloseBtn = document.getElementById('resource-detail-close') as HTMLButtonElement | null
 
+  const bookModal = document.getElementById('resource-book-modal')
+  const bookTitle = document.getElementById('resource-book-title')
+  const bookMeta = document.getElementById('resource-book-meta')
+  const bookForm = document.getElementById('resource-book-form') as HTMLFormElement | null
+  const bookCloseBtn = document.getElementById('resource-book-close') as HTMLButtonElement | null
+  const bookResourceId = document.getElementById('resource-book-resourceId') as HTMLInputElement | null
+  const bookErrorEl = document.getElementById('resource-book-error')
+  const bookSuccessEl = document.getElementById('resource-book-success')
+  const bookSubmitBtn = document.getElementById('resource-book-submit') as HTMLButtonElement | null
+
   const createForm = document.getElementById('resource-create-form') as HTMLFormElement | null
   const createErrorEl = document.getElementById('resource-create-error')
   const createSuccessEl = document.getElementById('resource-create-success')
   const createSubmit = document.getElementById('resource-create-submit') as HTMLButtonElement | null
   const editCancel = document.getElementById('resource-edit-cancel') as HTMLButtonElement | null
 
-  if (!listEl || !emptyEl || !errorEl || !filterForm || !detailModal || !detailKicker || !detailTitle || !detailContent || !detailCloseBtn || !createForm || !createErrorEl || !createSuccessEl || !createSubmit || !editCancel) return
+  if (!listEl || !emptyEl || !errorEl || !filterForm) return
+  if (!detailModal || !detailKicker || !detailTitle || !detailContent || !detailCloseBtn) return
+  if (!bookModal || !bookTitle || !bookMeta || !bookForm || !bookCloseBtn || !bookResourceId || !bookErrorEl || !bookSuccessEl || !bookSubmitBtn) return
+  if (!createForm || !createErrorEl || !createSuccessEl || !createSubmit || !editCancel) return
 
   const auth = loadAuth()
   const isAdmin = isAdminAccount(auth)
@@ -272,6 +341,81 @@ export function initResourcesPage() {
     detailCloseBtn.focus()
   }
 
+  const userId = typeof auth?.userId === 'number' ? auth.userId : null
+
+  const clearBookMessages = () => {
+    bookErrorEl.classList.add('hidden')
+    bookSuccessEl.classList.add('hidden')
+    bookErrorEl.textContent = ''
+    bookSuccessEl.textContent = ''
+  }
+
+  const closeBooking = () => {
+    bookModal.classList.add('hidden')
+    bookTitle.textContent = ''
+    bookMeta.textContent = ''
+    bookForm.reset()
+    clearBookMessages()
+    document.body.classList.remove('overflow-hidden')
+    lastFocusedCard?.focus()
+    lastFocusedCard = null
+  }
+
+  const openBooking = (r: ResourceResponse) => {
+    lastFocusedCard = document.activeElement instanceof HTMLElement ? document.activeElement : null
+
+    clearBookMessages()
+    bookForm.reset()
+
+    bookResourceId.value = String(r.id)
+    bookTitle.textContent = r.name
+    bookMeta.textContent = `${r.location} • ${r.type.replaceAll('_', ' ')}`
+
+    const today = new Date().toISOString().slice(0, 10)
+    const dateInput = bookForm.querySelector<HTMLInputElement>('#resource-book-date')
+    if (dateInput) {
+      dateInput.min = today
+      if (!dateInput.value) dateInput.value = today
+    }
+
+    const startInput = bookForm.querySelector<HTMLInputElement>('input[name="startTime"]')
+    const endInput = bookForm.querySelector<HTMLInputElement>('input[name="endTime"]')
+    if (startInput && !startInput.value && r.availabilityStart) startInput.value = r.availabilityStart
+    if (endInput && !endInput.value && r.availabilityEnd) endInput.value = r.availabilityEnd
+
+    if (!userId) {
+      bookErrorEl.textContent = 'Please login to request a booking.'
+      bookErrorEl.classList.remove('hidden')
+      bookSubmitBtn.disabled = true
+    } else {
+      bookSubmitBtn.disabled = false
+    }
+
+    bookModal.classList.remove('hidden')
+    document.body.classList.add('overflow-hidden')
+    bookCloseBtn.focus()
+  }
+
+  const validateBooking = (input: { date: string; startTime: string; endTime: string }) => {
+    if (!input.date) return 'Please select a date.'
+    if (!input.startTime || !input.endTime) return 'Please select a start and end time.'
+
+    const startMin = timeToMinutes(input.startTime)
+    const endMin = timeToMinutes(input.endTime)
+    if (startMin == null || endMin == null) return 'Invalid time format. Please use HH:mm.'
+    if (endMin <= startMin) return 'End time must be after start time.'
+    return null
+  }
+
+  const timeToMinutes = (raw: string): number | null => {
+    const s = raw.trim()
+    const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(s)
+    if (!m) return null
+    const hh = Number(m[1])
+    const mm = Number(m[2])
+    return hh * 60 + mm
+  }
+
   const isInteractiveTarget = (el: Element | null) => {
     return !!el?.closest('button, a, input, select, textarea, [data-action], [data-resource-actions="true"]')
   }
@@ -318,6 +462,93 @@ export function initResourcesPage() {
   detailModal.addEventListener('keydown', (e) => {
     const ev = e as KeyboardEvent
     if (ev.key === 'Escape' && !detailModal.classList.contains('hidden')) closeDetails()
+  })
+
+  listEl.addEventListener('click', (e) => {
+    const target = e.target as Element | null
+    const btn = target?.closest<HTMLButtonElement>('button[data-action="book"]')
+    if (!btn) return
+
+    e.preventDefault()
+    e.stopPropagation()
+
+    const id = Number(btn.getAttribute('data-id') || '0')
+    const resource = currentItems.find((x) => x.id === id)
+    if (!resource) return
+    if (resource.status !== 'ACTIVE') return
+
+    openBooking(resource)
+  })
+
+  bookCloseBtn.addEventListener('click', closeBooking)
+
+  bookModal.addEventListener('click', (e) => {
+    const target = e.target as Element | null
+    if (target?.closest('[data-modal-close="true"]')) closeBooking()
+  })
+
+  bookModal.addEventListener('keydown', (e) => {
+    const ev = e as KeyboardEvent
+    if (ev.key === 'Escape' && !bookModal.classList.contains('hidden')) closeBooking()
+  })
+
+  bookForm.addEventListener('submit', async (e) => {
+    e.preventDefault()
+    clearBookMessages()
+
+    if (!userId) {
+      bookErrorEl.textContent = 'Please login to request a booking.'
+      bookErrorEl.classList.remove('hidden')
+      return
+    }
+
+    const fd = new FormData(bookForm)
+    const resourceIdRaw = String(fd.get('resourceId') || '').trim()
+    const resourceId = Number(resourceIdRaw)
+    const date = String(fd.get('date') || '').trim()
+    const startTime = String(fd.get('startTime') || '').trim()
+    const endTime = String(fd.get('endTime') || '').trim()
+    const purpose = String(fd.get('purpose') || '').trim()
+    const expectedRaw = String(fd.get('expectedAttendees') || '').trim()
+    const expectedAttendees = expectedRaw ? Number(expectedRaw) : null
+
+    if (!Number.isFinite(resourceId) || resourceId <= 0) {
+      bookErrorEl.textContent = 'Invalid resource. Please try again.'
+      bookErrorEl.classList.remove('hidden')
+      return
+    }
+
+    const validationError = validateBooking({ date, startTime, endTime })
+    if (validationError) {
+      bookErrorEl.textContent = validationError
+      bookErrorEl.classList.remove('hidden')
+      return
+    }
+
+    bookSubmitBtn.disabled = true
+    const prevText = bookSubmitBtn.textContent
+    bookSubmitBtn.textContent = 'Submitting…'
+
+    try {
+      await postJson('/bookings', {
+        resourceId,
+        userId,
+        date,
+        startTime,
+        endTime,
+        purpose: purpose || null,
+        expectedAttendees: Number.isFinite(expectedAttendees as number) ? expectedAttendees : null,
+      })
+
+      bookSuccessEl.textContent = 'Booking request submitted (PENDING)'
+      bookSuccessEl.classList.remove('hidden')
+    } catch (err) {
+      bookErrorEl.textContent = err instanceof Error ? err.message : 'Failed to submit booking'
+      bookErrorEl.classList.remove('hidden')
+    } finally {
+      bookSubmitBtn.disabled = false
+      bookSubmitBtn.textContent = prevText || 'Submit request'
+    }
   })
 
   const setEditMode = (resource: ResourceResponse | null) => {
@@ -559,6 +790,9 @@ function renderRow(r: ResourceResponse, canManage: boolean) {
                <span class="text-indigo-300 bg-indigo-500/10 px-1.5 py-0.5 rounded text-xs border border-indigo-500/20">${escapeHtml(days)}</span>
                <span class="text-slate-400 text-xs">${escapeHtml(windowText)}</span>
              </div>
+           </div>
+           <div class="col-span-2 pt-1">
+             <button class="btn btn-primary w-full" type="button" data-action="book" data-id="${r.id}" ${r.status !== 'ACTIVE' ? 'disabled' : ''}>Book now</button>
            </div>
         </div>
       </div>

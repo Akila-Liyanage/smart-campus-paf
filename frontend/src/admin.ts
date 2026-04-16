@@ -540,7 +540,7 @@ export function createAdminDashboardPage() {
                 ${panel(
                   'System status',
                   `<div class="grid gap-3 text-sm text-slate-300">
-                    <div class="flex items-center justify-between card p-4 ring-soft"><span>API Base</span><span class="font-black text-slate-100">http://localhost:8080</span></div>
+                    <div class="flex items-center justify-between card p-4 ring-soft"><span>API Base</span><span class="font-black text-slate-100">http://localhost:8081</span></div>
                     <div class="flex items-center justify-between card p-4 ring-soft"><span>Mode</span><span class="font-black text-slate-100">Admin</span></div>
                   </div>`
                 )}

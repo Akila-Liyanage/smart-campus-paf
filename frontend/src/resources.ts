@@ -272,13 +272,22 @@ export function initResourcesPage() {
   const filterForm = document.getElementById('resource-filter-form') as HTMLFormElement | null
   const clearBtn = document.getElementById('resource-filter-clear') as HTMLButtonElement | null
 
-  const detailModal = document.getElementById('resource-detail-modal')
+  // When Resources is rendered inside the Admin panel, it's nested under elements using
+  // backdrop-filter ("glass"), which can break viewport-fixed modals. Portal modals to #app.
+  const appRoot = document.getElementById('app')
+  const portalModal = (el: HTMLElement | null) => {
+    if (!el || !appRoot) return el
+    if (el.parentElement !== appRoot) appRoot.appendChild(el)
+    return el
+  }
+
+  const detailModal = portalModal(document.getElementById('resource-detail-modal'))
   const detailKicker = document.getElementById('resource-detail-kicker')
   const detailTitle = document.getElementById('resource-detail-title')
   const detailContent = document.getElementById('resource-detail-content')
   const detailCloseBtn = document.getElementById('resource-detail-close') as HTMLButtonElement | null
 
-  const bookModal = document.getElementById('resource-book-modal')
+  const bookModal = portalModal(document.getElementById('resource-book-modal'))
   const bookTitle = document.getElementById('resource-book-title')
   const bookMeta = document.getElementById('resource-book-meta')
   const bookForm = document.getElementById('resource-book-form') as HTMLFormElement | null
@@ -296,7 +305,7 @@ export function initResourcesPage() {
 
   const adminOpenBtn = document.getElementById('resource-admin-open') as HTMLButtonElement | null
   const adminEditLinkBtn = document.getElementById('resource-admin-editlink') as HTMLButtonElement | null
-  const adminModal = document.getElementById('resource-admin-modal')
+  const adminModal = portalModal(document.getElementById('resource-admin-modal'))
   const adminCloseBtn = document.getElementById('resource-admin-close') as HTMLButtonElement | null
   const adminModalTitle = document.getElementById('resource-admin-modal-title')
 

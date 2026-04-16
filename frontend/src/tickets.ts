@@ -524,5 +524,5 @@ function escapeHtml(value: string) {
 
 function getApiBase() {
   const base = import.meta.env.VITE_API_BASE as string | undefined
-  return (base && base.trim()) || 'http://localhost:8080'
+  return (base && base.trim()) || 'http://localhost:8081'
 }

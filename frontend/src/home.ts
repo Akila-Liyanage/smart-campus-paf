@@ -3,7 +3,7 @@ import heroImage from './assets/Gemini_Generated_Image_y96d90y96d90y96d.png'
 
 export function createHomePage() {
   return `
-    <main class="pt-24">
+    <main>
       <!-- HERO -->
       <section id="home" class="relative overflow-hidden min-h-screen">
         <div class="absolute inset-0 bg-dot-grid"></div>
@@ -22,7 +22,7 @@ export function createHomePage() {
         <div class="absolute -top-24 -left-24 h-72 w-72 sm:h-96 sm:w-96 rounded-full bg-indigo-200/55 blur-3xl animate-float"></div>
         <div class="absolute -bottom-32 -right-24 h-80 w-80 sm:h-[28rem] sm:w-[28rem] rounded-full bg-sky-200/45 blur-3xl animate-float-slow"></div>
 
-        <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20 lg:py-24">
+        <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-28 pb-16 sm:pt-32 sm:pb-20 lg:pt-36 lg:pb-24">
           <div class="grid lg:grid-cols-12 gap-10 items-center">
             <div class="lg:col-span-7 space-y-7 relative">
               <div class="inline-flex items-center gap-3 rounded-full glass px-4 py-2 shadow-soft">

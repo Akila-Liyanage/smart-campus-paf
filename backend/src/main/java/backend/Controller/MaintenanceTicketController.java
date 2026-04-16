@@ -8,6 +8,7 @@ import backend.Dto.Ticket.MaintenanceTicketResponse;
 import backend.Model.*;
 import backend.Repository.MaintenanceTicketCommentRepository;
 import backend.Repository.MaintenanceTicketRepository;
+import backend.Repository.NotificationRepository;
 import backend.Repository.UserRepository;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -39,11 +40,13 @@ public class MaintenanceTicketController {
     private final MaintenanceTicketRepository ticketRepository;
     private final MaintenanceTicketCommentRepository commentRepository;
     private final UserRepository userRepository;
+    private final NotificationRepository notificationRepository;
 
-    public MaintenanceTicketController(MaintenanceTicketRepository ticketRepository, MaintenanceTicketCommentRepository commentRepository, UserRepository userRepository) {
+    public MaintenanceTicketController(MaintenanceTicketRepository ticketRepository, MaintenanceTicketCommentRepository commentRepository, UserRepository userRepository, NotificationRepository notificationRepository) {
         this.ticketRepository = ticketRepository;
         this.commentRepository = commentRepository;
         this.userRepository = userRepository;
+        this.notificationRepository = notificationRepository;
     }
 
     // Users create tickets (multipart, optional photo)
@@ -169,6 +172,7 @@ public class MaintenanceTicketController {
 
         MaintenanceTicketModel model = ticketRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ticket not found"));
+        MaintenanceTicketStatus prevStatus = model.getStatus();
 
         if (model.getAssignedTechnician() == null || model.getAssignedTechnician().getId() == null) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Ticket is not assigned to a technician");
@@ -202,7 +206,19 @@ public class MaintenanceTicketController {
         }
 
         model.setUpdatedAt(Instant.now());
-        return toResponse(ticketRepository.save(model));
+        MaintenanceTicketModel saved = ticketRepository.save(model);
+
+        if (prevStatus != null && saved.getStatus() != null && prevStatus != saved.getStatus()) {
+            createNotification(
+                    saved.getUser(),
+                    "TICKET_STATUS_CHANGED",
+                    "Your maintenance ticket #" + saved.getId() + " status changed to " + saved.getStatus() + ".",
+                    "TICKET",
+                    saved.getId()
+            );
+        }
+
+        return toResponse(saved);
     }
 
     // Admin updates ticket (status and/or reply)
@@ -216,6 +232,7 @@ public class MaintenanceTicketController {
 
         MaintenanceTicketModel model = ticketRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ticket not found"));
+        MaintenanceTicketStatus prevStatus = model.getStatus();
 
         if (req == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "body is required");
@@ -248,7 +265,19 @@ public class MaintenanceTicketController {
         }
 
         model.setUpdatedAt(Instant.now());
-        return toResponse(ticketRepository.save(model));
+        MaintenanceTicketModel saved = ticketRepository.save(model);
+
+        if (prevStatus != null && saved.getStatus() != null && prevStatus != saved.getStatus()) {
+            createNotification(
+                    saved.getUser(),
+                    "TICKET_STATUS_CHANGED",
+                    "Your maintenance ticket #" + saved.getId() + " status changed to " + saved.getStatus() + ".",
+                    "TICKET",
+                    saved.getId()
+            );
+        }
+
+        return toResponse(saved);
     }
 
     // Admin assigns a technician to a ticket
@@ -370,7 +399,20 @@ public class MaintenanceTicketController {
         c.setCreatedAt(now);
         c.setUpdatedAt(now);
 
-        return toCommentResponse(commentRepository.save(c));
+        MaintenanceTicketCommentModel saved = commentRepository.save(c);
+
+        UserModel owner = ticket.getUser();
+        if (owner != null && owner.getId() != null && author.getId() != null && !owner.getId().equals(author.getId())) {
+            createNotification(
+                    owner,
+                    "TICKET_COMMENT",
+                    "New comment on your maintenance ticket #" + ticket.getId() + ".",
+                    "TICKET",
+                    ticket.getId()
+            );
+        }
+
+        return toCommentResponse(saved);
     }
 
     // Edit a comment (owner or admin)
@@ -441,6 +483,29 @@ public class MaintenanceTicketController {
 
         commentRepository.delete(comment);
         return ResponseEntity.noContent().build();
+    }
+
+    private void createNotification(UserModel user, String type, String message, String entityType, Long entityId) {
+        if (user == null || user.getId() == null) return;
+
+        String t = normalize(type);
+        if (isBlank(t)) t = "INFO";
+
+        String msg = normalize(message);
+        if (msg == null) msg = "";
+        if (msg.length() > 500) {
+            msg = msg.substring(0, 497) + "...";
+        }
+
+        NotificationModel n = new NotificationModel();
+        n.setUser(user);
+        n.setType(t);
+        n.setMessage(msg);
+        n.setRead(false);
+        n.setEntityType(normalize(entityType));
+        n.setEntityId(entityId);
+        n.setCreatedAt(Instant.now());
+        notificationRepository.save(n);
     }
 
     private void savePhoto(MaintenanceTicketModel model, MultipartFile photo) {

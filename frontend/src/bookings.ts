@@ -588,7 +588,7 @@ function timeToMinutes(raw: string): number | null {
 function humanizeNetworkError(msg: string) {
   const lowered = msg.toLowerCase()
   if (lowered.includes('failed to fetch') || lowered.includes('networkerror') || lowered.includes('network error')) {
-    return 'Cannot connect to the backend API. Please start the backend (Spring Boot) and confirm it is running on http://localhost:8080.'
+    return 'Cannot connect to the backend API. Please start the backend (Spring Boot) and confirm it is running on http://localhost:8081.'
   }
   return msg
 }

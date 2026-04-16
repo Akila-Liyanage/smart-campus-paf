@@ -28,7 +28,7 @@ export function createRegisterPage() {
                     </div>
                   </div>
                   <div class="text-xs text-slate-400">
-                    API default: <span class="font-semibold">http://localhost:8080</span> (override with <span class="font-semibold">VITE_API_BASE</span>)
+                    API default: <span class="font-semibold">http://localhost:8081</span> (override with <span class="font-semibold">VITE_API_BASE</span>)
                   </div>
                 </div>
               </div>

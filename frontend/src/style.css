@@ -330,6 +330,12 @@
     box-shadow: 0 18px 55px rgba(0, 0, 0, 0.35);
   }
 
+  /* Keep global navbar behind open modals */
+  body.overflow-hidden header {
+    z-index: 0 !important;
+    pointer-events: none;
+  }
+
   /* ── Light-mode: card shadows get a purple tint ── */
   html[data-theme='light'] .shadow-soft {
     box-shadow:

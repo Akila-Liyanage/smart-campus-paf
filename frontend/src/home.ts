@@ -277,7 +277,9 @@ function featureCard(title: string, description: string, from: string, to: strin
     <div class="group rounded-3xl bg-white/5 border border-white/10 p-7 shadow-soft hover:bg-white/7 transition-all">
       <div class="flex items-start justify-between">
         <div>
-          <div class="h-12 w-12 rounded-2xl bg-gradient-to-br ${from} ${to}"></div>
+          <div class="h-12 w-12 rounded-2xl bg-gradient-to-br ${from} ${to} flex items-center justify-center" style="color: var(--accent-contrast)">
+            ${featureIcon(title)}
+          </div>
           <div class="mt-5 text-lg font-black text-white group-hover:text-indigo-200 transition-colors">${title}</div>
           <div class="mt-2 text-sm text-slate-300 leading-relaxed">${description}</div>
         </div>
@@ -291,6 +293,66 @@ function featureCard(title: string, description: string, from: string, to: strin
       </div>
     </div>
   `
+}
+
+function featureIcon(title: string) {
+  const base = 'h-6 w-6'
+
+  const calendar = `
+    <svg class="${base}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M8 3v3M16 3v3" />
+      <path d="M4 9h16" />
+      <path d="M5 6h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" />
+      <path d="M8 13h2M14 13h2M8 17h2M14 17h2" />
+    </svg>
+  `
+
+  const bell = `
+    <svg class="${base}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 7h18s-3 0-3-7" />
+      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+    </svg>
+  `
+
+  const book = `
+    <svg class="${base}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+      <path d="M8 6h9M8 10h9" />
+    </svg>
+  `
+
+  const map = `
+    <svg class="${base}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 21s7-4.5 7-11a7 7 0 1 0-14 0c0 6.5 7 11 7 11z" />
+      <path d="M12 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" />
+    </svg>
+  `
+
+  const calculator = `
+    <svg class="${base}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" />
+      <path d="M8 6h8" />
+      <path d="M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2M14 19h2" />
+    </svg>
+  `
+
+  const directory = `
+    <svg class="${base}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 7h16" />
+      <path d="M4 17h16" />
+      <path d="M7 7v10" />
+      <path d="M4 4h16v16H4z" />
+      <path d="M11 10h6M11 14h6" />
+    </svg>
+  `
+
+  if (title.includes('Timetable')) return calendar
+  if (title.includes('Notices')) return bell
+  if (title.includes('Library')) return book
+  if (title.includes('Map')) return map
+  if (title.includes('GPA')) return calculator
+  return directory
 }
 
 function stepCard(step: number, title: string, description: string) {

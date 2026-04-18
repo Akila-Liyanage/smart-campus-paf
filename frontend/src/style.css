@@ -104,6 +104,17 @@
   html[data-theme='light'] .text-white {
     color: var(--text) !important;
   }
+  /* `text-white/..` utilities (e.g. `text-white/80`) stay too bright in light mode */
+  html[data-theme='light'] [class~='text-white/70'],
+  html[data-theme='light'] [class~='text-white/80'],
+  html[data-theme='light'] [class~='text-white/85'],
+  html[data-theme='light'] [class~='text-white/90'] {
+    color: var(--muted) !important;
+  }
+  /* Placeholders written for dark mode need contrast in light mode */
+  html[data-theme='light'] [class~='placeholder:text-white/50']::placeholder {
+    color: color-mix(in srgb, var(--text) 45%, transparent) !important;
+  }
   html[data-theme='light'] .text-slate-200 {
     color: var(--text) !important;
   }

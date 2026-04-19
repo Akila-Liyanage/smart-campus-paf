@@ -121,7 +121,7 @@ export function createTicketsPage() {
                     <div id="tickets-title" class="text-sm font-black text-white">My tickets</div>
                     <div class="mt-1 text-sm text-slate-300">Track status and admin replies</div>
                   </div>
-                  <button id="tickets-refresh" class="btn btn-outline">Refresh</button>
+                  <button id="tickets-refresh" class="btn btn-outline" type="button">Refresh</button>
                 </div>
 
                 <form id="tickets-filter-form" class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -269,6 +269,12 @@ export function initTicketsPage() {
 
   filterForm.addEventListener('submit', (e) => {
     e.preventDefault()
+    void load()
+  })
+
+  // In embedded admin tabs, form submit can be finicky depending on surrounding markup.
+  // Always reload when a filter changes.
+  filterForm.addEventListener('change', () => {
     void load()
   })
 

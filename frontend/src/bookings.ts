@@ -49,7 +49,9 @@ export function createBookingsPage(options: BookingsPageOptions = {}) {
           <div class="mt-1 text-sm text-slate-300">Pending requests and booking history</div>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
+          <!-- Open the booking request popup modal -->
           ${hideRequestForm ? '' : `<button id="booking-open-create" class="btn btn-primary" type="button">Request booking</button>`}
+          <!-- Reload the bookings list from the backend -->
           <button id="bookings-refresh" class="btn btn-outline" type="button">Refresh</button>
         </div>
       </div>

@@ -708,14 +708,15 @@ export function initResourcesPage() {
 
     const q = String(fd.get('q') || '').trim()
     const type = String(fd.get('type') || '').trim()
-    const minCapacity = String(fd.get('minCapacity') || '').trim()
-    const location = String(fd.get('location') || '').trim()
+    const minCapacityRaw = String(fd.get('minCapacity') || '').trim()
     const status = String(fd.get('status') || '').trim()
 
     if (q) params.set('q', q)
     if (type) params.set('type', type)
-    if (minCapacity) params.set('minCapacity', minCapacity)
-    if (location) params.set('location', location) // Actually it uses 'q' for location natively but left 'location' logic as fallback
+    if (minCapacityRaw) {
+      const n = Number(minCapacityRaw)
+      if (Number.isFinite(n)) params.set('minCapacity', String(Math.max(0, Math.floor(n))))
+    }
     if (status) params.set('status', status)
 
     const qs = params.toString()
@@ -749,9 +750,27 @@ export function initResourcesPage() {
     void load()
   })
 
+  // Live filtering: no need to click the Filter button.
+  const qInput = filterForm.querySelector('input[name="q"]') as HTMLInputElement | null
+  const minCapInput = filterForm.querySelector('input[name="minCapacity"]') as HTMLInputElement | null
+  const typeSelect = filterForm.querySelector('select[name="type"]') as HTMLSelectElement | null
+  const statusSelect = filterForm.querySelector('select[name="status"]') as HTMLSelectElement | null
+
+  let filterDebounce: number | null = null
+  const scheduleLoad = () => {
+    if (filterDebounce !== null) window.clearTimeout(filterDebounce)
+    filterDebounce = window.setTimeout(() => void load(), 250)
+  }
+
+  qInput?.addEventListener('input', scheduleLoad)
+  minCapInput?.addEventListener('input', scheduleLoad)
+  typeSelect?.addEventListener('change', () => void load())
+  statusSelect?.addEventListener('change', () => void load())
+
   clearBtn?.addEventListener('click', () => {
-    ;(filterForm.querySelector('input[name="q"]') as HTMLInputElement | null)?.setAttribute('value', '')
     filterForm.reset()
+    if (qInput) qInput.value = ''
+    if (minCapInput) minCapInput.value = ''
     void load()
   })
 

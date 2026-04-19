@@ -237,6 +237,33 @@
     filter: brightness(1.04);
   }
 
+  .btn-success {
+    background: rgba(16, 185, 129, 0.16);
+    color: #a7f3d0;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+  }
+  .btn-success:hover {
+    background: rgba(16, 185, 129, 0.22);
+  }
+
+  .btn-warning {
+    background: rgba(245, 158, 11, 0.16);
+    color: #fde68a;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+  }
+  .btn-warning:hover {
+    background: rgba(245, 158, 11, 0.22);
+  }
+
+  .btn-danger {
+    background: rgba(239, 68, 68, 0.16);
+    color: #fecaca;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+  }
+  .btn-danger:hover {
+    background: rgba(239, 68, 68, 0.22);
+  }
+
   .btn-outline {
     background: transparent;
     color: var(--text);

@@ -453,13 +453,13 @@ function renderBookingRow(b: BookingResponse, admin: boolean) {
 function adminActions(b: BookingResponse) {
   if (b.status === 'PENDING') {
     return `
-      <button class="btn btn-primary" type="button" data-action="approve" data-id="${b.id}">Approve</button>
-      <button class="btn btn-outline" type="button" data-action="reject" data-id="${b.id}">Reject</button>
+      <button class="btn btn-success" type="button" data-action="approve" data-id="${b.id}">Approve</button>
+      <button class="btn btn-danger" type="button" data-action="reject" data-id="${b.id}">Reject</button>
     `
   }
 
   if (b.status === 'APPROVED') {
-    return `<button class="btn btn-outline" type="button" data-action="cancel" data-id="${b.id}">Cancel</button>`
+    return `<button class="btn btn-warning" type="button" data-action="cancel" data-id="${b.id}">Cancel</button>`
   }
 
   return ''

@@ -237,14 +237,15 @@
     filter: brightness(1.04);
   }
 
+  /* Approved actions use a stronger green background and white text for better readability */
   .btn-success {
-    background: rgba(16, 185, 129, 0.28);
-    color: #065f46;
-    border: 1px solid rgba(16, 185, 129, 0.6);
-    text-shadow: 0 1px 1px rgba(255, 255, 255, 0.3);
+    background: rgba(16, 185, 129, 0.92);
+    color: #ffffff;
+    border: 1px solid rgba(16, 185, 129, 0.95);
+    text-shadow: none;
   }
   .btn-success:hover {
-    background: rgba(16, 185, 129, 0.36);
+    background: rgba(16, 185, 129, 1);
   }
 
   .btn-warning {

@@ -1,20 +1,23 @@
 package backend.Controller;
 
-import backend.Booking.BookingModel;
-import backend.Booking.BookingRepository;
-import backend.Booking.BookingStatus;
 import backend.Dto.Booking.BookingCreateRequest;
 import backend.Dto.Booking.BookingDecisionRequest;
 import backend.Dto.Booking.BookingResponse;
+import backend.Model.BookingModel;
+import backend.Model.BookingStatus;
+import backend.Model.NotificationModel;
 import backend.Model.UserModel;
+import backend.Model.ResourceModel;
+import backend.Repository.BookingRepository;
+import backend.Repository.NotificationRepository;
+import backend.Repository.ResourceRepository;
 import backend.Repository.UserRepository;
-import backend.Resources.ResourceModel;
-import backend.Resources.ResourceRepository;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
@@ -22,7 +25,7 @@ import java.util.List;
 
 @RestController
 @CrossOrigin(
-        origins = {"http://localhost:3000", "http://localhost:5173"},
+    originPatterns = {"http://localhost:*", "http://127.0.0.1:*"},
         allowedHeaders = "*",
         methods = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.PATCH, RequestMethod.DELETE, RequestMethod.OPTIONS}
 )
@@ -31,11 +34,13 @@ public class BookingController {
     private final BookingRepository bookingRepository;
     private final ResourceRepository resourceRepository;
     private final UserRepository userRepository;
+    private final NotificationRepository notificationRepository;
 
-    public BookingController(BookingRepository bookingRepository, ResourceRepository resourceRepository, UserRepository userRepository) {
+    public BookingController(BookingRepository bookingRepository, ResourceRepository resourceRepository, UserRepository userRepository, NotificationRepository notificationRepository) {
         this.bookingRepository = bookingRepository;
         this.resourceRepository = resourceRepository;
         this.userRepository = userRepository;
+        this.notificationRepository = notificationRepository;
     }
 
     // Users request booking
@@ -154,7 +159,17 @@ public class BookingController {
 
         model.setStatus(BookingStatus.APPROVED);
         model.setDecisionReason(null);
-        return toResponse(bookingRepository.save(model));
+
+        BookingModel saved = bookingRepository.save(model);
+        createNotification(
+                saved.getUser(),
+                "BOOKING_APPROVED",
+                "Your booking request for " + saved.getResource().getName() + " on " + saved.getDate() + " (" + saved.getStartTime() + "–" + saved.getEndTime() + ") was approved.",
+                "BOOKING",
+                saved.getId()
+        );
+
+        return toResponse(saved);
     }
 
     @PatchMapping("/bookings/{id}/reject")
@@ -175,7 +190,17 @@ public class BookingController {
 
         model.setStatus(BookingStatus.REJECTED);
         model.setDecisionReason(reason);
-        return toResponse(bookingRepository.save(model));
+
+        BookingModel saved = bookingRepository.save(model);
+        createNotification(
+                saved.getUser(),
+                "BOOKING_REJECTED",
+                "Your booking request for " + saved.getResource().getName() + " on " + saved.getDate() + " (" + saved.getStartTime() + "–" + saved.getEndTime() + ") was rejected." + (isBlank(reason) ? "" : (" Reason: " + reason)),
+                "BOOKING",
+                saved.getId()
+        );
+
+        return toResponse(saved);
     }
 
     @PatchMapping("/bookings/{id}/cancel")
@@ -239,6 +264,29 @@ public class BookingController {
                 b.getStatus(),
                 b.getDecisionReason()
         );
+    }
+
+    private void createNotification(UserModel user, String type, String message, String entityType, Long entityId) {
+        if (user == null || user.getId() == null) return;
+
+        String t = normalize(type);
+        if (isBlank(t)) t = "INFO";
+
+        String msg = normalize(message);
+        if (msg == null) msg = "";
+        if (msg.length() > 500) {
+            msg = msg.substring(0, 497) + "...";
+        }
+
+        NotificationModel n = new NotificationModel();
+        n.setUser(user);
+        n.setType(t);
+        n.setMessage(msg);
+        n.setRead(false);
+        n.setEntityType(normalize(entityType));
+        n.setEntityId(entityId);
+        n.setCreatedAt(Instant.now());
+        notificationRepository.save(n);
     }
 
     private void requireAdmin(Long adminUserId) {

@@ -1,21 +1,25 @@
 package backend.Dto;
 
+import backend.Model.UserRole;
+
 public class AuthResponse {
     private boolean success;
     private String message;
     private Long userId;
     private String username;
     private String email;
+    private UserRole role;
 
     public AuthResponse() {
     }
 
-    public AuthResponse(boolean success, String message, Long userId, String username, String email) {
+    public AuthResponse(boolean success, String message, Long userId, String username, String email, UserRole role) {
         this.success = success;
         this.message = message;
         this.userId = userId;
         this.username = username;
         this.email = email;
+        this.role = role;
     }
 
     public boolean isSuccess() {
@@ -56,5 +60,13 @@ public class AuthResponse {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public UserRole getRole() {
+        return role;
+    }
+
+    public void setRole(UserRole role) {
+        this.role = role;
     }
 }

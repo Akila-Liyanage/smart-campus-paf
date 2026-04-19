@@ -1,15 +1,30 @@
+import { createDashboardSection } from './dashboardSection'
+import heroImage from './assets/Gemini_Generated_Image_y96d90y96d90y96d.png'
+
 export function createHomePage() {
   return `
-    <main class="pt-24">
+    <main>
       <!-- HERO -->
-      <section id="home" class="relative overflow-hidden">
+      <section id="home" class="relative overflow-hidden min-h-screen">
         <div class="absolute inset-0 bg-dot-grid"></div>
+        <div class="pointer-events-none absolute inset-0">
+          <img
+            src="${heroImage}"
+            alt=""
+            class="h-full w-full object-cover"
+            style="opacity: var(--hero-img-opacity); filter: saturate(var(--hero-img-saturate)) contrast(var(--hero-img-contrast)) brightness(var(--hero-img-brightness));"
+          />
+          <div
+            class="absolute inset-0"
+            style="background: radial-gradient(1200px 600px at 20% 20%, var(--hero-spot-1), transparent 70%), radial-gradient(900px 520px at 85% 30%, var(--hero-spot-2), transparent 70%), linear-gradient(180deg, var(--hero-overlay-top), var(--hero-overlay-mid), var(--hero-overlay-bottom));"
+          ></div>
+        </div>
         <div class="absolute -top-24 -left-24 h-72 w-72 sm:h-96 sm:w-96 rounded-full bg-indigo-200/55 blur-3xl animate-float"></div>
         <div class="absolute -bottom-32 -right-24 h-80 w-80 sm:h-[28rem] sm:w-[28rem] rounded-full bg-sky-200/45 blur-3xl animate-float-slow"></div>
 
-        <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16 sm:py-20 lg:py-24">
+        <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-28 pb-16 sm:pt-32 sm:pb-20 lg:pt-36 lg:pb-24">
           <div class="grid lg:grid-cols-12 gap-10 items-center">
-            <div class="lg:col-span-7 space-y-7">
+            <div class="lg:col-span-7 space-y-7 relative">
               <div class="inline-flex items-center gap-3 rounded-full glass px-4 py-2 shadow-soft">
                 <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
                 <span class="text-xs font-black uppercase tracking-widest text-slate-200">Student Helper • Timetables • Notices • Resources</span>
@@ -186,6 +201,9 @@ export function createHomePage() {
         </div>
       </section>
 
+      <!-- DASHBOARD (merged into Home) -->
+      ${createDashboardSection()}
+
       <!-- FEATURES -->
       <section id="features" class="py-20 sm:py-24">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -259,7 +277,9 @@ function featureCard(title: string, description: string, from: string, to: strin
     <div class="group rounded-3xl bg-white/5 border border-white/10 p-7 shadow-soft hover:bg-white/7 transition-all">
       <div class="flex items-start justify-between">
         <div>
-          <div class="h-12 w-12 rounded-2xl bg-gradient-to-br ${from} ${to}"></div>
+          <div class="h-12 w-12 rounded-2xl bg-gradient-to-br ${from} ${to} flex items-center justify-center" style="color: var(--accent-contrast)">
+            ${featureIcon(title)}
+          </div>
           <div class="mt-5 text-lg font-black text-white group-hover:text-indigo-200 transition-colors">${title}</div>
           <div class="mt-2 text-sm text-slate-300 leading-relaxed">${description}</div>
         </div>
@@ -273,6 +293,66 @@ function featureCard(title: string, description: string, from: string, to: strin
       </div>
     </div>
   `
+}
+
+function featureIcon(title: string) {
+  const base = 'h-6 w-6'
+
+  const calendar = `
+    <svg class="${base}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M8 3v3M16 3v3" />
+      <path d="M4 9h16" />
+      <path d="M5 6h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" />
+      <path d="M8 13h2M14 13h2M8 17h2M14 17h2" />
+    </svg>
+  `
+
+  const bell = `
+    <svg class="${base}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 7h18s-3 0-3-7" />
+      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+    </svg>
+  `
+
+  const book = `
+    <svg class="${base}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+      <path d="M8 6h9M8 10h9" />
+    </svg>
+  `
+
+  const map = `
+    <svg class="${base}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 21s7-4.5 7-11a7 7 0 1 0-14 0c0 6.5 7 11 7 11z" />
+      <path d="M12 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" />
+    </svg>
+  `
+
+  const calculator = `
+    <svg class="${base}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" />
+      <path d="M8 6h8" />
+      <path d="M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2M14 19h2" />
+    </svg>
+  `
+
+  const directory = `
+    <svg class="${base}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 7h16" />
+      <path d="M4 17h16" />
+      <path d="M7 7v10" />
+      <path d="M4 4h16v16H4z" />
+      <path d="M11 10h6M11 14h6" />
+    </svg>
+  `
+
+  if (title.includes('Timetable')) return calendar
+  if (title.includes('Notices')) return bell
+  if (title.includes('Library')) return book
+  if (title.includes('Map')) return map
+  if (title.includes('GPA')) return calculator
+  return directory
 }
 
 function stepCard(step: number, title: string, description: string) {

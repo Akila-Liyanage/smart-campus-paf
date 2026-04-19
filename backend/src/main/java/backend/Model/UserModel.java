@@ -2,6 +2,8 @@ package backend.Model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
@@ -21,6 +23,10 @@ public class UserModel {
 
     @Column(name = "password_hash", length = 64)
     private String passwordHash;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role", length = 32)
+    private UserRole role;
 
     public UserModel() {
     }
@@ -62,5 +68,13 @@ public class UserModel {
 
     public void setPasswordHash(String passwordHash) {
         this.passwordHash = passwordHash;
+    }
+
+    public UserRole getRole() {
+        return role;
+    }
+
+    public void setRole(UserRole role) {
+        this.role = role;
     }
 }

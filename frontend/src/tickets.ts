@@ -87,10 +87,13 @@ export function createTicketsPage() {
                       id="tk-contact"
                       name="contactNumber"
                       class="input"
-                      type="tel"
-                      inputmode="tel"
+                      type="text"
+                      inputmode="numeric"
+                      pattern="[0-9]{10}"
+                      minlength="10"
+                      maxlength="10"
                       autocomplete="tel"
-                      placeholder="e.g., 0771234567 or +94771234567"
+                      placeholder="e.g., 0771234567"
                       required
                     />
                   </div>
@@ -280,6 +283,13 @@ export function initTicketsPage() {
 
   refreshBtn?.addEventListener('click', () => void load())
 
+  const contactInput = document.getElementById('tk-contact') as HTMLInputElement | null
+  contactInput?.addEventListener('input', () => {
+    // Keep only digits, max 10 characters.
+    const digits = String(contactInput.value || '').replace(/\D/g, '').slice(0, 10)
+    if (contactInput.value !== digits) contactInput.value = digits
+  })
+
   createForm.addEventListener('submit', async (e) => {
     e.preventDefault()
     createError.classList.add('hidden')
@@ -306,7 +316,7 @@ export function initTicketsPage() {
     }
 
     if (!isValidPhone(contactNumberRaw)) {
-      createError.textContent = 'Please enter a valid contact number (9–15 digits).'
+      createError.textContent = 'Please enter a valid contact number (10 digits).'
       createError.classList.remove('hidden')
       return
     }
@@ -341,15 +351,12 @@ export function initTicketsPage() {
 }
 
 function normalizePhone(raw: string) {
-  const trimmed = (raw || '').trim()
-  const hasPlus = trimmed.startsWith('+')
-  const digitsOnly = trimmed.replace(/\D/g, '')
-  return hasPlus ? `+${digitsOnly}` : digitsOnly
+  return String(raw || '').replace(/\D/g, '')
 }
 
 function isValidPhone(raw: string) {
   const digits = String(raw || '').replace(/\D/g, '')
-  return digits.length >= 9 && digits.length <= 15
+  return digits.length === 10
 }
 
 function renderTicketCard(t: MaintenanceTicketResponse, admin: boolean, technicians: TechnicianUser[] = []) {

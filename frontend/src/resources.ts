@@ -711,7 +711,12 @@ export function initResourcesPage() {
     const minCapacityRaw = String(fd.get('minCapacity') || '').trim()
     const status = String(fd.get('status') || '').trim()
 
-    if (q) params.set('q', q)
+    const isFirstLetterQuery = q.length === 1
+    const firstLetter = isFirstLetterQuery ? q.toLowerCase() : ''
+
+    // Backend search is substring-based (%q%).
+    // For a single character, do a first-letter (prefix) filter client-side.
+    if (q && !isFirstLetterQuery) params.set('q', q)
     if (type) params.set('type', type)
     if (minCapacityRaw) {
       const n = Number(minCapacityRaw)
@@ -724,11 +729,20 @@ export function initResourcesPage() {
 
     try {
       const items = await getJson<ResourceResponse[]>(path)
-      currentItems = items
-      renderList(items)
+
+      const filtered = isFirstLetterQuery
+        ? (items || []).filter((r) => {
+            const name = (r.name || '').trim().toLowerCase()
+            const loc = (r.location || '').trim().toLowerCase()
+            return name.startsWith(firstLetter) || loc.startsWith(firstLetter)
+          })
+        : items
+
+      currentItems = filtered
+      renderList(filtered)
       wireRowHandlers(
         listEl,
-        items,
+        filtered,
         (resource) => {
           clearAdminMessages()
           setEditMode(resource)

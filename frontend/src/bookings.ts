@@ -49,6 +49,7 @@ export function createBookingsPage(options: BookingsPageOptions = {}) {
           <div class="mt-1 text-sm text-slate-300">Pending requests and booking history</div>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
+          ${hideRequestForm ? '' : `<button id="booking-open-create" class="btn btn-primary" type="button">Request booking</button>`}
           <button id="bookings-refresh" class="btn btn-outline" type="button">Refresh</button>
         </div>
       </div>
@@ -72,54 +73,67 @@ export function createBookingsPage(options: BookingsPageOptions = {}) {
     </div>
   `
 
-  const createFormPanel =
+  const createModal =
     hideRequestForm
       ? ''
       : `
-          <div class="lg:col-span-1">
-            <div class="card p-6 ring-soft">
-              <div class="text-sm font-black text-white">Request booking</div>
-              <div class="mt-1 text-sm text-slate-300">Choose a resource, date, and time range.</div>
-
-              <form id="booking-create-form" class="mt-5 grid gap-3">
-                <div class="grid gap-2">
-                  <label class="text-sm font-bold text-slate-200" for="bk-resource">Resource</label>
-                  <select id="bk-resource" name="resourceId" class="input" required>
-                    <option value="">Loading…</option>
-                  </select>
-                </div>
-
-                <div class="grid gap-2">
-                  <label class="text-sm font-bold text-slate-200" for="bk-date">Date</label>
-                  <input id="bk-date" name="date" class="input" type="date" required />
-                </div>
-
-                <div class="grid gap-2">
-                  <label class="text-sm font-bold text-slate-200">Time range</label>
-                  <div class="grid grid-cols-2 gap-2">
-                    <input name="startTime" class="input" type="time" required />
-                    <input name="endTime" class="input" type="time" required />
+        <div id="booking-create-modal" class="hidden fixed inset-0 z-50">
+          <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" data-modal-close="true" aria-hidden="true"></div>
+          <div class="relative min-h-screen w-full overflow-y-auto p-4 sm:p-5 flex items-start sm:items-center justify-center">
+            <div class="mx-auto w-full max-w-2xl">
+              <div class="glass shadow-soft rounded-3xl p-6 sm:p-7">
+                <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between sm:gap-3 border-b border-slate-700/50 pb-5 mb-5">
+                  <div class="min-w-0">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Request booking</div>
+                    <h2 class="text-2xl font-black tracking-tight text-white mt-1">Request a booking</h2>
+                    <div class="mt-1 text-sm text-slate-300">Choose a resource, date, and time range.</div>
                   </div>
+                  <button id="booking-create-close" type="button" class="btn btn-outline shrink-0">Close</button>
                 </div>
 
-                <div class="grid gap-2">
-                  <label class="text-sm font-bold text-slate-200" for="bk-purpose">Purpose</label>
-                  <textarea id="bk-purpose" name="purpose" class="input" rows="3" placeholder="e.g., Final year project meeting"></textarea>
-                </div>
+                <form id="booking-create-form" class="grid gap-4">
+                  <div class="grid gap-2">
+                    <label class="text-sm font-bold text-slate-200" for="bk-resource">Resource</label>
+                    <select id="bk-resource" name="resourceId" class="input" required>
+                      <option value="">Loading…</option>
+                    </select>
+                  </div>
 
-                <div class="grid gap-2">
-                  <label class="text-sm font-bold text-slate-200" for="bk-attendees">Expected attendees</label>
-                  <input id="bk-attendees" name="expectedAttendees" class="input" type="number" min="0" placeholder="Optional" />
-                </div>
+                  <div class="grid gap-2">
+                    <label class="text-sm font-bold text-slate-200" for="bk-date">Date</label>
+                    <input id="bk-date" name="date" class="input" type="date" required />
+                  </div>
 
-                <div id="booking-create-error" class="hidden rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800"></div>
-                <div id="booking-create-success" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800"></div>
+                  <div class="grid gap-2">
+                    <label class="text-sm font-bold text-slate-200">Time range</label>
+                    <div class="grid grid-cols-2 gap-2">
+                      <input name="startTime" class="input" type="time" required />
+                      <input name="endTime" class="input" type="time" required />
+                    </div>
+                  </div>
 
-                <button id="booking-create-submit" class="btn btn-primary w-full" type="submit">Submit request</button>
-              </form>
+                  <div class="grid gap-2">
+                    <label class="text-sm font-bold text-slate-200" for="bk-purpose">Purpose</label>
+                    <textarea id="bk-purpose" name="purpose" class="input" rows="3" placeholder="e.g., Final year project meeting"></textarea>
+                  </div>
+
+                  <div class="grid gap-2">
+                    <label class="text-sm font-bold text-slate-200" for="bk-attendees">Expected attendees</label>
+                    <input id="bk-attendees" name="expectedAttendees" class="input" type="number" min="0" placeholder="Optional" />
+                  </div>
+
+                  <div id="booking-create-error" class="hidden rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800"></div>
+                  <div id="booking-create-success" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800"></div>
+
+                  <button id="booking-create-submit" class="btn btn-primary w-full" type="submit">Submit request</button>
+                </form>
+              </div>
+
+              <div class="mt-3 text-center text-xs text-slate-400">Click outside or press Esc to close</div>
             </div>
           </div>
-        `
+        </div>
+      `
 
   return `
     <main class="pt-24">
@@ -133,12 +147,11 @@ export function createBookingsPage(options: BookingsPageOptions = {}) {
 
           <div id="bookings-auth-warning" class="hidden mt-8 rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-900"></div>
 
-          <div class="mt-10 grid gap-6 lg:grid-cols-[minmax(360px,420px)_1fr]">
-            ${createFormPanel}
-            <div class="lg:col-span-2">
-              ${listPanel}
-            </div>
+          <div class="mt-10">
+            ${listPanel}
           </div>
+
+          ${createModal}
         </div>
       </section>
     </main>
@@ -158,6 +171,9 @@ export function initBookingsPage(options: BookingsPageOptions = {}) {
   const createSuccess = document.getElementById('booking-create-success')
   const createSubmit = document.getElementById('booking-create-submit') as HTMLButtonElement | null
   const resourceSelect = document.getElementById('bk-resource') as HTMLSelectElement | null
+  const openCreateBtn = document.getElementById('booking-open-create') as HTMLButtonElement | null
+  const createModal = document.getElementById('booking-create-modal') as HTMLElement | null
+  const createCloseBtn = document.getElementById('booking-create-close') as HTMLButtonElement | null
 
   const listEl = document.getElementById('bookings-list')
   const emptyEl = document.getElementById('bookings-empty')
@@ -168,13 +184,19 @@ export function initBookingsPage(options: BookingsPageOptions = {}) {
 
   if (!warning) return
   if (!listEl || !emptyEl || !errorEl || !filterForm || !title) return
+  if (createModal && createModal.parentElement !== document.body) {
+    document.body.appendChild(createModal)
+  }
 
   const hasCreateForm = Boolean(
     createForm &&
       createError &&
       createSuccess &&
       createSubmit &&
-      resourceSelect
+      resourceSelect &&
+      openCreateBtn &&
+      createModal &&
+      createCloseBtn
   )
   if (!hideRequestForm && !hasCreateForm) return
 
@@ -289,6 +311,9 @@ export function initBookingsPage(options: BookingsPageOptions = {}) {
     const errEl = createError as HTMLElement
     const okEl = createSuccess as HTMLElement
     const submit = createSubmit as HTMLButtonElement
+    const openBtn = openCreateBtn as HTMLButtonElement
+    const modal = createModal as HTMLElement
+    const closeBtn = createCloseBtn as HTMLButtonElement
 
     let resourcesLoaded = false
 
@@ -299,10 +324,35 @@ export function initBookingsPage(options: BookingsPageOptions = {}) {
       okEl.textContent = ''
     }
 
-    if (!resourcesLoaded) {
-      resourcesLoaded = true
-      void loadResources()
+    const closeCreate = () => {
+      modal.classList.add('hidden')
+      document.body.classList.remove('overflow-hidden')
+      openBtn.focus()
     }
+
+    const openCreate = () => {
+      clearCreateMessages()
+      modal.classList.remove('hidden')
+      document.body.classList.add('overflow-hidden')
+
+      if (!resourcesLoaded) {
+        resourcesLoaded = true
+        void loadResources()
+      }
+    }
+
+    openBtn.addEventListener('click', openCreate)
+    closeBtn.addEventListener('click', closeCreate)
+
+    modal.addEventListener('click', (e) => {
+      const target = e.target as Element | null
+      if (target?.closest('[data-modal-close="true"]')) closeCreate()
+    })
+
+    modal.addEventListener('keydown', (e) => {
+      const ev = e as KeyboardEvent
+      if (ev.key === 'Escape' && !modal.classList.contains('hidden')) closeCreate()
+    })
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault()

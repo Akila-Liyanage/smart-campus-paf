@@ -82,8 +82,20 @@ export function createAdminDashboardPage() {
       }
       /* Make the resource cards grid look good inside the admin content area */
       #admin-tab-resources #resource-list {
-        grid-template-columns: repeat(auto-fit, minmax(320px, 360px)) !important;
-        justify-content: center;
+        grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+        justify-content: stretch;
+      }
+
+      @media (min-width: 640px) {
+        #admin-tab-resources #resource-list {
+          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        #admin-tab-resources #resource-list {
+          grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        }
       }
 
       /* Embed the standalone Bookings page inside admin tabs */

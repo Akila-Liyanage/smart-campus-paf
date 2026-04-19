@@ -1,7 +1,7 @@
 import './style.css'
 import { createNavbar, initNavbar } from './navbar'
 import { loadAuth } from './api'
-import { createHomePage } from './home'
+import { createHomePage, initHomePage } from './home'
 import { createFooter } from './footer'
 import { initTheme } from './theme'
 import { createLoginPage, initLoginPage } from './login'
@@ -71,6 +71,7 @@ function getPageHtml(route: Route) {
 }
 
 function initPage(route: Route) {
+  if (route === 'home' || route === 'dashboard') initHomePage()
   if (route === 'login') initLoginPage()
   if (route === 'register') initRegisterPage()
   if (route === 'resources') initResourcesPage()

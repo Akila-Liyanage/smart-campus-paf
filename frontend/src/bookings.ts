@@ -71,8 +71,10 @@ export function createBookingsPage(options: BookingsPageOptions = {}) {
       <div id="bookings-empty" class="hidden mt-6 text-sm text-slate-300">No bookings found.</div>
       <div id="bookings-error" class="hidden mt-6 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800"></div>
     </div>
+
   `
 
+  // Reduced modal size and spacing for a more compact booking form popup
   const createModal =
     hideRequestForm
       ? ''

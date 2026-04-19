@@ -49,11 +49,7 @@ export function createBookingsPage(options: BookingsPageOptions = {}) {
           <div class="mt-1 text-sm text-slate-300">Pending requests and booking history</div>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
-          ${
-            hideRequestForm
-              ? ''
-              : `<button id="booking-open-create" class="btn btn-primary" type="button">Request booking</button>`
-          }
+          ${hideRequestForm ? '' : `<button id="booking-open-create" class="btn btn-primary" type="button">Request booking</button>`}
           <button id="bookings-refresh" class="btn btn-outline" type="button">Refresh</button>
         </div>
       </div>
@@ -83,19 +79,19 @@ export function createBookingsPage(options: BookingsPageOptions = {}) {
       : `
         <div id="booking-create-modal" class="hidden fixed inset-0 z-50">
           <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" data-modal-close="true" aria-hidden="true"></div>
-          <div class="relative h-full w-full overflow-y-auto p-4 sm:p-6 flex items-start sm:items-center justify-center">
-            <div class="mx-auto w-[min(96vw,820px)]">
-              <div class="card ring-soft border border-slate-700/50 bg-slate-800/80 overflow-hidden">
-                <div class="flex items-start justify-between gap-4 p-5 border-b border-slate-700/50 bg-slate-900">
+          <div class="relative min-h-screen w-full overflow-y-auto p-4 sm:p-5 flex items-start sm:items-center justify-center">
+            <div class="mx-auto w-full max-w-2xl">
+              <div class="glass shadow-soft rounded-3xl p-6 sm:p-7">
+                <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between sm:gap-3 border-b border-slate-700/50 pb-5 mb-5">
                   <div class="min-w-0">
                     <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Request booking</div>
-                    <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-white mt-1">Request a booking</h2>
+                    <h2 class="text-2xl font-black tracking-tight text-white mt-1">Request a booking</h2>
                     <div class="mt-1 text-sm text-slate-300">Choose a resource, date, and time range.</div>
                   </div>
                   <button id="booking-create-close" type="button" class="btn btn-outline shrink-0">Close</button>
                 </div>
 
-                <form id="booking-create-form" class="p-5 grid gap-3">
+                <form id="booking-create-form" class="grid gap-4">
                   <div class="grid gap-2">
                     <label class="text-sm font-bold text-slate-200" for="bk-resource">Resource</label>
                     <select id="bk-resource" name="resourceId" class="input" required>
@@ -175,9 +171,8 @@ export function initBookingsPage(options: BookingsPageOptions = {}) {
   const createSuccess = document.getElementById('booking-create-success')
   const createSubmit = document.getElementById('booking-create-submit') as HTMLButtonElement | null
   const resourceSelect = document.getElementById('bk-resource') as HTMLSelectElement | null
-
   const openCreateBtn = document.getElementById('booking-open-create') as HTMLButtonElement | null
-  const createModal = document.getElementById('booking-create-modal')
+  const createModal = document.getElementById('booking-create-modal') as HTMLElement | null
   const createCloseBtn = document.getElementById('booking-create-close') as HTMLButtonElement | null
 
   const listEl = document.getElementById('bookings-list')
@@ -189,6 +184,9 @@ export function initBookingsPage(options: BookingsPageOptions = {}) {
 
   if (!warning) return
   if (!listEl || !emptyEl || !errorEl || !filterForm || !title) return
+  if (createModal && createModal.parentElement !== document.body) {
+    document.body.appendChild(createModal)
+  }
 
   const hasCreateForm = Boolean(
     createForm &&
@@ -313,8 +311,8 @@ export function initBookingsPage(options: BookingsPageOptions = {}) {
     const errEl = createError as HTMLElement
     const okEl = createSuccess as HTMLElement
     const submit = createSubmit as HTMLButtonElement
-    const modal = createModal as HTMLElement
     const openBtn = openCreateBtn as HTMLButtonElement
+    const modal = createModal as HTMLElement
     const closeBtn = createCloseBtn as HTMLButtonElement
 
     let resourcesLoaded = false
@@ -336,7 +334,6 @@ export function initBookingsPage(options: BookingsPageOptions = {}) {
       clearCreateMessages()
       modal.classList.remove('hidden')
       document.body.classList.add('overflow-hidden')
-      closeBtn.focus()
 
       if (!resourcesLoaded) {
         resourcesLoaded = true
@@ -453,13 +450,13 @@ function renderBookingRow(b: BookingResponse, admin: boolean) {
 function adminActions(b: BookingResponse) {
   if (b.status === 'PENDING') {
     return `
-      <button class="btn btn-primary" type="button" data-action="approve" data-id="${b.id}">Approve</button>
-      <button class="btn btn-outline" type="button" data-action="reject" data-id="${b.id}">Reject</button>
+      <button class="btn btn-success" type="button" data-action="approve" data-id="${b.id}">Approve</button>
+      <button class="btn btn-danger" type="button" data-action="reject" data-id="${b.id}">Reject</button>
     `
   }
 
   if (b.status === 'APPROVED') {
-    return `<button class="btn btn-outline" type="button" data-action="cancel" data-id="${b.id}">Cancel</button>`
+    return `<button class="btn btn-warning" type="button" data-action="cancel" data-id="${b.id}">Cancel</button>`
   }
 
   return ''
@@ -536,12 +533,12 @@ function wireBookingActions(
 function statusBadge(status: BookingStatus) {
   const cls =
     status === 'APPROVED'
-      ? 'bg-emerald-500/15 text-emerald-200 border-emerald-500/25'
+      ? 'bg-emerald-500/20 text-emerald-100 border-emerald-500/35'
       : status === 'PENDING'
-        ? 'bg-sky-500/15 text-sky-200 border-sky-500/25'
+        ? 'bg-sky-500/25 text-sky-100 border-sky-500/40'
         : status === 'REJECTED'
-          ? 'bg-amber-500/15 text-amber-200 border-amber-500/25'
-          : 'bg-slate-500/15 text-slate-200 border-slate-500/25'
+          ? 'bg-amber-500/20 text-amber-100 border-amber-500/35'
+          : 'bg-slate-500/20 text-slate-100 border-slate-500/35'
 
   return `<span class="inline-flex items-center rounded-full border px-3 py-1 text-xs font-black ${cls}">${status}</span>`
 }

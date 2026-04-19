@@ -90,6 +90,12 @@ function guardRoute(route: Route): Route {
 function render() {
   const route = guardRoute(getRouteFromHash())
   const hashValue = getHashValue()
+
+  const staleModal = document.getElementById('booking-create-modal')
+  if (staleModal && staleModal.parentElement === document.body) {
+    staleModal.remove()
+  }
+
   app.innerHTML = `
     ${createNavbar()}
     ${getPageHtml(route)}

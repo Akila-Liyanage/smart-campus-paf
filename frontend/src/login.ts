@@ -1,4 +1,4 @@
-import { postJson, saveAuth, type AuthResponse } from './api'
+import { getApiBase, postJson, saveAuth, type AuthResponse } from './api'
 import { isAdminUser } from './admin'
 
 const campusLogoUrl = new URL('./assets/campuslogo.png', import.meta.url).href
@@ -70,6 +70,8 @@ export function createLoginPage() {
 
                   <button id="login-submit" class="btn btn-primary w-full mt-2" type="submit">Login</button>
 
+                  <button id="google-login" class="btn btn-outline w-full" type="button">Continue with Google</button>
+
                   <div class="text-sm text-slate-600">
                     Don’t have an account?
                     <a class="font-black text-indigo-300 hover:text-indigo-200" href="#register">Register</a>
@@ -106,6 +108,7 @@ export function initLoginPage() {
   const errorEl = document.getElementById('login-error')
   const successEl = document.getElementById('login-success')
   const submitBtn = document.getElementById('login-submit') as HTMLButtonElement | null
+  const googleBtn = document.getElementById('google-login') as HTMLButtonElement | null
   const usernameOrEmailInput = document.getElementById('usernameOrEmail') as HTMLInputElement | null
 
   if (!form || !errorEl || !successEl || !submitBtn) return
@@ -138,6 +141,42 @@ export function initLoginPage() {
     successEl.textContent = message
     successEl.classList.remove('hidden')
   }
+
+  // OAuth redirect handling: backend redirects to #login?oauth=google&payload=... or &error=...
+  try {
+    const rawHash = window.location.hash || ''
+    const [path, query] = rawHash.split('?')
+    if ((path || '').toLowerCase() === '#login' && query) {
+      const params = new URLSearchParams(query)
+      const oauthError = params.get('error')
+      const payload = params.get('payload')
+
+      if (oauthError) {
+        showError(oauthError)
+      } else if (payload) {
+        const json = decodeBase64Url(payload)
+        const auth = JSON.parse(json) as AuthResponse
+        saveAuth(auth)
+        showSuccess(auth.message || 'Login successful')
+        setTimeout(() => {
+          if (auth.role === 'TECHNICIAN') {
+            window.location.hash = '#technician'
+          } else if (auth.role === 'ADMIN' || isAdminUser(auth, auth.email || auth.username || '')) {
+            window.location.hash = '#admin'
+          } else {
+            window.location.hash = '#home'
+          }
+        }, 300)
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  googleBtn?.addEventListener('click', () => {
+    const base = getApiBase()
+    window.location.href = `${base}/oauth2/authorization/google`
+  })
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault()
@@ -176,4 +215,12 @@ export function initLoginPage() {
       submitBtn.textContent = 'Login'
     }
   })
+}
+
+function decodeBase64Url(input: string) {
+  let v = String(input || '')
+  v = v.replace(/-/g, '+').replace(/_/g, '/')
+  const pad = v.length % 4
+  if (pad) v += '='.repeat(4 - pad)
+  return atob(v)
 }

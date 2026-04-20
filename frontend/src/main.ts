@@ -84,6 +84,8 @@ function initPage(route: Route) {
 function guardRoute(route: Route): Route {
   const auth = loadAuth()
   if (route === 'resources' && auth?.role === 'TECHNICIAN') return 'technician'
+  if (route === 'tickets' && auth?.role === 'TECHNICIAN') return 'technician'
+  if (route === 'bookings' && auth?.role === 'TECHNICIAN') return 'technician'
   return route
 }
 

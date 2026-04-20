@@ -23,12 +23,12 @@ import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 
-@RestController
+@RestController  
 @CrossOrigin(
     originPatterns = {"http://localhost:*", "http://127.0.0.1:*"},
         allowedHeaders = "*",
         methods = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.PATCH, RequestMethod.DELETE, RequestMethod.OPTIONS}
-)
+) //  To create REST APIs that return data in JSON format
 public class BookingController {
 
     private final BookingRepository bookingRepository;
@@ -43,7 +43,7 @@ public class BookingController {
         this.notificationRepository = notificationRepository;
     }
 
-    // Users request booking
+    
     @PostMapping("/bookings")
     public BookingResponse create(@RequestBody BookingCreateRequest req) {
         if (req == null) {
@@ -51,7 +51,7 @@ public class BookingController {
         }
         if (req.getResourceId() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "resourceId is required");
-        }
+        } // Users request booking
         if (req.getUserId() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "userId is required");
         }

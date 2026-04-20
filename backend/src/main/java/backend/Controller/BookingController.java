@@ -91,7 +91,7 @@ public class BookingController {
         return toResponse(saved);
     }
 
-    // List bookings. If admin=true, show all; otherwise require userId and show own.
+   
     @GetMapping("/bookings")
     public List<BookingResponse> list(
             @RequestParam(value = "admin", required = false, defaultValue = "false") boolean admin,
@@ -99,6 +99,8 @@ public class BookingController {
             @RequestParam(value = "resourceId", required = false) Long resourceId,
             @RequestParam(value = "status", required = false) BookingStatus status,
             @RequestParam(value = "date", required = false) String date
+            
+             // List bookings. If admin=true, show all; otherwise require userId and show own.
     ) {
         if (!admin && userId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "userId is required for non-admin view");

@@ -1,5 +1,18 @@
 import { createDashboardSection } from './dashboardSection'
+import { getJson } from './api'
 import heroImage from './assets/Gemini_Generated_Image_y96d90y96d90y96d.png'
+
+type ResourceType = 'LECTURE_HALL' | 'LAB' | 'MEETING_ROOM' | 'EQUIPMENT'
+type ResourceStatus = 'ACTIVE' | 'OUT_OF_SERVICE'
+
+type ResourceResponse = {
+  id: number
+  name: string
+  type: ResourceType
+  capacity: number | null
+  location: string
+  status: ResourceStatus
+}
 
 export function createHomePage() {
   return `
@@ -50,21 +63,21 @@ export function createHomePage() {
                       </svg>
                       <input id="search" placeholder="Search timetable, bus, lecture hall, notices…" class="w-full bg-transparent outline-none text-sm sm:text-base text-slate-100 placeholder:text-slate-400" />
                     </div>
-                    <button class="btn btn-primary px-6 py-3">
+                    <button id="home-search-btn" class="btn btn-primary px-6 py-3" type="button">
                       Search
                     </button>
                   </div>
 
                   <div class="mt-4 flex flex-wrap gap-2">
-                    <a href="#features" class="chip">
+                    <a href="#schedule" class="chip">
                       <span class="h-2 w-2 rounded-full bg-indigo-600"></span>
                       Timetable
                     </a>
-                    <a href="#features" class="chip">
+                    <a href="#tickets" class="chip">
                       <span class="h-2 w-2 rounded-full bg-sky-600"></span>
                       Notices
                     </a>
-                    <a href="#features" class="chip">
+                    <a href="#resources" class="chip">
                       <span class="h-2 w-2 rounded-full bg-emerald-600"></span>
                       Library
                     </a>
@@ -204,6 +217,24 @@ export function createHomePage() {
       <!-- DASHBOARD (merged into Home) -->
       ${createDashboardSection()}
 
+      <!-- RESOURCES PREVIEW -->
+      <section id="home-resources" class="py-12 sm:py-16 bg-white/5 border-y border-white/10">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div class="flex items-start justify-between gap-4 flex-wrap">
+            <div>
+              <div class="inline-flex items-center gap-2 rounded-full glass px-3 py-1 text-xs font-black uppercase tracking-widest text-slate-200">Campus Resources</div>
+              <h2 class="mt-4 text-2xl sm:text-3xl font-black tracking-tight text-white">Resources at a glance</h2>
+              <p class="mt-2 text-sm sm:text-base text-slate-300">A quick preview of facilities and assets. Open the catalogue for details.</p>
+            </div>
+            <a class="btn btn-outline" href="#resources">View all</a>
+          </div>
+
+          <div id="home-resource-preview" class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+          <div id="home-resource-preview-empty" class="hidden mt-6 text-sm text-slate-300">No resources to show.</div>
+          <div id="home-resource-preview-error" class="hidden mt-6 rounded-xl bg-red-500/10 border border-red-500/20 px-4 py-3 text-sm text-red-400"></div>
+        </div>
+      </section>
+
       <!-- FEATURES -->
       <section id="features" class="py-20 sm:py-24">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -270,6 +301,133 @@ export function createHomePage() {
       </section>
     </main>
   `
+}
+
+export function initHomePage() {
+  const searchInput = document.getElementById('search') as HTMLInputElement | null
+  const searchBtn = document.getElementById('home-search-btn') as HTMLButtonElement | null
+
+  const runHomeSearch = () => {
+    const raw = (searchInput?.value || '').trim().toLowerCase()
+    if (!raw) return
+
+    const hasAny = (...words: string[]) => words.some((w) => raw.includes(w))
+
+    if (hasAny('timetable', 'schedule', 'class', 'lecture', 'room')) {
+      window.location.hash = '#schedule'
+      return
+    }
+
+    if (hasAny('resource', 'resources', 'hall', 'lab', 'meeting', 'equipment', 'facility', 'facilities')) {
+      window.location.hash = '#resources'
+      return
+    }
+
+    if (hasAny('notice', 'notices', 'ticket', 'tickets', 'support', 'help')) {
+      window.location.hash = '#tickets'
+      return
+    }
+
+    if (hasAny('booking', 'bookings', 'reserve', 'reservation')) {
+      window.location.hash = '#bookings'
+      return
+    }
+
+    window.location.hash = '#dashboard'
+  }
+
+  searchBtn?.addEventListener('click', runHomeSearch)
+  searchInput?.addEventListener('keydown', (e) => {
+    const ev = e as KeyboardEvent
+    if (ev.key !== 'Enter') return
+    ev.preventDefault()
+    runHomeSearch()
+  })
+
+  const listEl = document.getElementById('home-resource-preview')
+  const emptyEl = document.getElementById('home-resource-preview-empty')
+  const errorEl = document.getElementById('home-resource-preview-error')
+  if (!listEl || !emptyEl || !errorEl) return
+
+  const clearError = () => {
+    errorEl.classList.add('hidden')
+    errorEl.textContent = ''
+  }
+
+  const showError = (msg: string) => {
+    errorEl.textContent = msg
+    errorEl.classList.remove('hidden')
+  }
+
+  const showLoading = () => {
+    clearError()
+    emptyEl.classList.add('hidden')
+    listEl.innerHTML = new Array(3)
+      .fill(0)
+      .map(
+        () => `
+          <div class="rounded-2xl bg-white/5 border border-white/10 p-5 ring-soft animate-pulse">
+            <div class="h-3 w-24 rounded bg-white/10"></div>
+            <div class="mt-3 h-5 w-3/4 rounded bg-white/10"></div>
+            <div class="mt-3 grid grid-cols-2 gap-3">
+              <div class="h-4 rounded bg-white/10"></div>
+              <div class="h-4 rounded bg-white/10"></div>
+            </div>
+          </div>
+        `
+      )
+      .join('')
+  }
+
+  const renderCard = (r: ResourceResponse) => {
+    const cap = r.capacity === null || r.capacity === undefined ? '—' : `${r.capacity} pax`
+    const type = r.type.replaceAll('_', ' ')
+    const statusCls =
+      r.status === 'ACTIVE'
+        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+        : 'bg-red-500/10 text-red-400 border-red-500/20'
+    const statusText = r.status === 'ACTIVE' ? 'Active' : 'Offline'
+
+    return `
+      <a href="#resources" class="rounded-2xl bg-white/5 border border-white/10 p-5 ring-soft shadow-soft hover:bg-white/7 transition-all block">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-xs font-black uppercase tracking-widest text-slate-400">${escapeHtml(type)}</div>
+            <div class="mt-2 text-lg font-black truncate text-white" title="${escapeHtml(r.name)}">${escapeHtml(r.name)}</div>
+          </div>
+          <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-bold ${statusCls}">${statusText}</span>
+        </div>
+
+        <div class="mt-4 grid grid-cols-2 gap-3 text-sm">
+          <div>
+            <div class="text-[10px] font-black uppercase tracking-widest text-slate-400">Location</div>
+            <div class="mt-1 font-semibold truncate text-slate-200" title="${escapeHtml(r.location)}">${escapeHtml(r.location)}</div>
+          </div>
+          <div>
+            <div class="text-[10px] font-black uppercase tracking-widest text-slate-400">Capacity</div>
+            <div class="mt-1 font-semibold text-slate-200">${escapeHtml(cap)}</div>
+          </div>
+        </div>
+      </a>
+    `
+  }
+
+  const load = async () => {
+    showLoading()
+
+    try {
+      const items = await getJson<ResourceResponse[]>('/resources?status=ACTIVE')
+      const top = (items || []).slice(0, 3)
+      listEl.innerHTML = top.map(renderCard).join('')
+      emptyEl.classList.toggle('hidden', top.length !== 0)
+    } catch (e) {
+      listEl.innerHTML = ''
+      emptyEl.classList.add('hidden')
+      showError(e instanceof Error ? e.message : 'Failed to load resources')
+    }
+  }
+
+  void load()
 }
 
 function featureCard(title: string, description: string, from: string, to: string) {
@@ -367,4 +525,13 @@ function stepCard(step: number, title: string, description: string) {
       </div>
     </div>
   `
+}
+
+function escapeHtml(value: string) {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
 }

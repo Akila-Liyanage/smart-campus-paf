@@ -70,12 +70,12 @@ public class BookingController {
         UserModel user = userRepository.findById(req.getUserId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
-        // Prevent conflicts with APPROVED bookings for same resource
+        
         boolean hasConflict = bookingRepository.count(conflictSpec(resource.getId(), date, start, end)) > 0;
         if (hasConflict) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Scheduling conflict: resource already booked in that time range");
         }
-
+        // Prevent conflicts with APPROVED bookings for same resource.
         BookingModel model = new BookingModel();
         model.setResource(resource);
         model.setUser(user);

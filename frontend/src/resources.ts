@@ -98,7 +98,7 @@ export function createResourcesPage() {
 
                   <div class="grid gap-2">
                     <label class="text-xs font-bold text-slate-300 uppercase tracking-widest" for="res-capacity">Capacity</label>
-                    <input id="res-capacity" name="capacity" class="input bg-slate-900" type="number" min="0" placeholder="Optional" />
+                    <input id="res-capacity" name="capacity" class="input bg-slate-900" type="number" min="1" step="1" placeholder="e.g., 50" required />
                   </div>
 
                   <div class="grid gap-2">
@@ -109,15 +109,15 @@ export function createResourcesPage() {
                   <div class="grid gap-2 lg:col-span-2">
                     <label class="text-xs font-bold text-slate-300 uppercase tracking-widest">Availability Window</label>
                     <div class="flex gap-2 text-sm items-center">
-                      <input name="availabilityStart" class="input bg-slate-900 flex-1" type="time" title="Start Time" />
+                      <input name="availabilityStart" class="input bg-slate-900 flex-1" type="time" title="Start Time" required />
                       <span class="text-slate-500">to</span>
-                      <input name="availabilityEnd" class="input bg-slate-900 flex-1" type="time" title="End Time" />
+                      <input name="availabilityEnd" class="input bg-slate-900 flex-1" type="time" title="End Time" required />
                     </div>
                   </div>
 
                   <div class="grid gap-2">
                     <label class="text-xs font-bold text-slate-300 uppercase tracking-widest">Days Available</label>
-                    <input name="availabilityDays" class="input bg-slate-900" placeholder="e.g., MON-FRI" />
+                    <input name="availabilityDays" class="input bg-slate-900" placeholder="e.g., MON-FRI" required />
                   </div>
 
                   <div class="grid gap-2">
@@ -812,12 +812,50 @@ export function initResourcesPage() {
     const availabilityDays = String(fd.get('availabilityDays') || '').trim()
     const status = String(fd.get('status') || '').trim() as ResourceStatus
 
-    const capacity = capacityRaw ? Number(capacityRaw) : null
+    const startInput = createForm.querySelector('input[name="availabilityStart"]') as HTMLInputElement | null
+    const endInput = createForm.querySelector('input[name="availabilityEnd"]') as HTMLInputElement | null
+    if (!availabilityStart) {
+      createErrorEl.textContent = 'Availability start time is required'
+      createErrorEl.classList.remove('hidden')
+      startInput?.focus()
+      return
+    }
+    if (!availabilityEnd) {
+      createErrorEl.textContent = 'Availability end time is required'
+      createErrorEl.classList.remove('hidden')
+      endInput?.focus()
+      return
+    }
+
+    const daysInput = createForm.querySelector('input[name="availabilityDays"]') as HTMLInputElement | null
+    if (!availabilityDays) {
+      createErrorEl.textContent = 'Days available is required'
+      createErrorEl.classList.remove('hidden')
+      daysInput?.focus()
+      return
+    }
+
+    const capInput = createForm.querySelector('input[name="capacity"]') as HTMLInputElement | null
+    if (!capacityRaw) {
+      createErrorEl.textContent = 'Capacity is required'
+      createErrorEl.classList.remove('hidden')
+      capInput?.focus()
+      return
+    }
+
+    const capacityNum = Number(capacityRaw)
+    const capacity = Number.isFinite(capacityNum) ? Math.floor(capacityNum) : NaN
+    if (!Number.isFinite(capacity) || capacity <= 0) {
+      createErrorEl.textContent = 'Capacity must be greater than 0'
+      createErrorEl.classList.remove('hidden')
+      capInput?.focus()
+      return
+    }
 
     const payload: ResourceCreateRequest = {
       name,
       type,
-      capacity: Number.isFinite(capacity as number) ? (capacity as number) : null,
+      capacity,
       location,
       availabilityStart: availabilityStart || null,
       availabilityEnd: availabilityEnd || null,

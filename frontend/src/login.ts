@@ -1,6 +1,7 @@
 import { postJson, saveAuth, type AuthResponse } from './api'
 import { isAdminUser } from './admin'
 
+const campusLogoUrl = new URL('./assets/campuslogo.png', import.meta.url).href
 export function createLoginPage() {
   return `
     <main class="pt-24">
@@ -32,6 +33,11 @@ export function createLoginPage() {
 
             <div class="rounded-[2.5rem] glass shadow-soft overflow-hidden">
               <div class="p-8 sm:p-10">
+                <div class="flex items-center justify-center">
+                  <div class="inline-flex items-center justify-center rounded-2xl px-4 py-3" style="background: color-mix(in srgb, var(--text) 6%, transparent); border: 1px solid var(--border);">
+                    <img src="${campusLogoUrl}" alt="Campus logo" class="h-10 w-auto object-contain" />
+                  </div>
+                </div>
                 <div class="inline-flex items-center gap-2 rounded-full bg-indigo-600 px-3 py-1 text-xs font-black uppercase tracking-widest text-white">Login</div>
                 <div class="mt-2 text-sm text-slate-300">Use your username or email</div>
 

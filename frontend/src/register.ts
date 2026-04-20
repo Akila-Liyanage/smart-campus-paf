@@ -1,5 +1,7 @@
 import { postJson, type AuthResponse } from './api'
 
+const campusLogoUrl = new URL('./assets/campuslogo.png', import.meta.url).href
+
 export function createRegisterPage() {
   return `
     <main class="pt-24">
@@ -36,6 +38,11 @@ export function createRegisterPage() {
 
             <div class="rounded-[2.5rem] glass shadow-soft overflow-hidden">
               <div class="p-8 sm:p-10">
+                <div class="flex items-center justify-center">
+                  <div class="inline-flex items-center justify-center rounded-2xl px-4 py-3" style="background: color-mix(in srgb, var(--text) 6%, transparent); border: 1px solid var(--border);">
+                    <img src="${campusLogoUrl}" alt="Campus logo" class="h-10 w-auto object-contain" />
+                  </div>
+                </div>
                 <div class="text-sm font-black text-white">Student account</div>
                 <div class="mt-1 text-sm text-slate-300">Use a username, email, and password</div>
 

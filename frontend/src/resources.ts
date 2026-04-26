@@ -98,7 +98,7 @@ export function createResourcesPage() {
 
                   <div class="grid gap-2">
                     <label class="text-xs font-bold text-slate-300 uppercase tracking-widest" for="res-capacity">Capacity</label>
-                    <input id="res-capacity" name="capacity" class="input bg-slate-900" type="number" min="0" placeholder="Optional" />
+                    <input id="res-capacity" name="capacity" class="input bg-slate-900" type="number" min="1" step="1" placeholder="e.g., 50" required />
                   </div>
 
                   <div class="grid gap-2">
@@ -109,15 +109,15 @@ export function createResourcesPage() {
                   <div class="grid gap-2 lg:col-span-2">
                     <label class="text-xs font-bold text-slate-300 uppercase tracking-widest">Availability Window</label>
                     <div class="flex gap-2 text-sm items-center">
-                      <input name="availabilityStart" class="input bg-slate-900 flex-1" type="time" title="Start Time" />
+                      <input name="availabilityStart" class="input bg-slate-900 flex-1" type="time" title="Start Time" required />
                       <span class="text-slate-500">to</span>
-                      <input name="availabilityEnd" class="input bg-slate-900 flex-1" type="time" title="End Time" />
+                      <input name="availabilityEnd" class="input bg-slate-900 flex-1" type="time" title="End Time" required />
                     </div>
                   </div>
 
                   <div class="grid gap-2">
                     <label class="text-xs font-bold text-slate-300 uppercase tracking-widest">Days Available</label>
-                    <input name="availabilityDays" class="input bg-slate-900" placeholder="e.g., MON-FRI" />
+                    <input name="availabilityDays" class="input bg-slate-900" placeholder="e.g., MON-FRI" required />
                   </div>
 
                   <div class="grid gap-2">
@@ -708,14 +708,20 @@ export function initResourcesPage() {
 
     const q = String(fd.get('q') || '').trim()
     const type = String(fd.get('type') || '').trim()
-    const minCapacity = String(fd.get('minCapacity') || '').trim()
-    const location = String(fd.get('location') || '').trim()
+    const minCapacityRaw = String(fd.get('minCapacity') || '').trim()
     const status = String(fd.get('status') || '').trim()
 
-    if (q) params.set('q', q)
+    const isFirstLetterQuery = q.length === 1
+    const firstLetter = isFirstLetterQuery ? q.toLowerCase() : ''
+
+    // Backend search is substring-based (%q%).
+    // For a single character, do a first-letter (prefix) filter client-side.
+    if (q && !isFirstLetterQuery) params.set('q', q)
     if (type) params.set('type', type)
-    if (minCapacity) params.set('minCapacity', minCapacity)
-    if (location) params.set('location', location) // Actually it uses 'q' for location natively but left 'location' logic as fallback
+    if (minCapacityRaw) {
+      const n = Number(minCapacityRaw)
+      if (Number.isFinite(n)) params.set('minCapacity', String(Math.max(0, Math.floor(n))))
+    }
     if (status) params.set('status', status)
 
     const qs = params.toString()
@@ -723,11 +729,20 @@ export function initResourcesPage() {
 
     try {
       const items = await getJson<ResourceResponse[]>(path)
-      currentItems = items
-      renderList(items)
+
+      const filtered = isFirstLetterQuery
+        ? (items || []).filter((r) => {
+            const name = (r.name || '').trim().toLowerCase()
+            const loc = (r.location || '').trim().toLowerCase()
+            return name.startsWith(firstLetter) || loc.startsWith(firstLetter)
+          })
+        : items
+
+      currentItems = filtered
+      renderList(filtered)
       wireRowHandlers(
         listEl,
-        items,
+        filtered,
         (resource) => {
           clearAdminMessages()
           setEditMode(resource)
@@ -749,9 +764,27 @@ export function initResourcesPage() {
     void load()
   })
 
+  // Live filtering: no need to click the Filter button.
+  const qInput = filterForm.querySelector('input[name="q"]') as HTMLInputElement | null
+  const minCapInput = filterForm.querySelector('input[name="minCapacity"]') as HTMLInputElement | null
+  const typeSelect = filterForm.querySelector('select[name="type"]') as HTMLSelectElement | null
+  const statusSelect = filterForm.querySelector('select[name="status"]') as HTMLSelectElement | null
+
+  let filterDebounce: number | null = null
+  const scheduleLoad = () => {
+    if (filterDebounce !== null) window.clearTimeout(filterDebounce)
+    filterDebounce = window.setTimeout(() => void load(), 250)
+  }
+
+  qInput?.addEventListener('input', scheduleLoad)
+  minCapInput?.addEventListener('input', scheduleLoad)
+  typeSelect?.addEventListener('change', () => void load())
+  statusSelect?.addEventListener('change', () => void load())
+
   clearBtn?.addEventListener('click', () => {
-    ;(filterForm.querySelector('input[name="q"]') as HTMLInputElement | null)?.setAttribute('value', '')
     filterForm.reset()
+    if (qInput) qInput.value = ''
+    if (minCapInput) minCapInput.value = ''
     void load()
   })
 
@@ -779,12 +812,50 @@ export function initResourcesPage() {
     const availabilityDays = String(fd.get('availabilityDays') || '').trim()
     const status = String(fd.get('status') || '').trim() as ResourceStatus
 
-    const capacity = capacityRaw ? Number(capacityRaw) : null
+    const startInput = createForm.querySelector('input[name="availabilityStart"]') as HTMLInputElement | null
+    const endInput = createForm.querySelector('input[name="availabilityEnd"]') as HTMLInputElement | null
+    if (!availabilityStart) {
+      createErrorEl.textContent = 'Availability start time is required'
+      createErrorEl.classList.remove('hidden')
+      startInput?.focus()
+      return
+    }
+    if (!availabilityEnd) {
+      createErrorEl.textContent = 'Availability end time is required'
+      createErrorEl.classList.remove('hidden')
+      endInput?.focus()
+      return
+    }
+
+    const daysInput = createForm.querySelector('input[name="availabilityDays"]') as HTMLInputElement | null
+    if (!availabilityDays) {
+      createErrorEl.textContent = 'Days available is required'
+      createErrorEl.classList.remove('hidden')
+      daysInput?.focus()
+      return
+    }
+
+    const capInput = createForm.querySelector('input[name="capacity"]') as HTMLInputElement | null
+    if (!capacityRaw) {
+      createErrorEl.textContent = 'Capacity is required'
+      createErrorEl.classList.remove('hidden')
+      capInput?.focus()
+      return
+    }
+
+    const capacityNum = Number(capacityRaw)
+    const capacity = Number.isFinite(capacityNum) ? Math.floor(capacityNum) : NaN
+    if (!Number.isFinite(capacity) || capacity <= 0) {
+      createErrorEl.textContent = 'Capacity must be greater than 0'
+      createErrorEl.classList.remove('hidden')
+      capInput?.focus()
+      return
+    }
 
     const payload: ResourceCreateRequest = {
       name,
       type,
-      capacity: Number.isFinite(capacity as number) ? (capacity as number) : null,
+      capacity,
       location,
       availabilityStart: availabilityStart || null,
       availabilityEnd: availabilityEnd || null,

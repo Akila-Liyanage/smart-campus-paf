@@ -168,13 +168,21 @@ public class ResourceController {
         if (req.getType() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "type is required");
         }
+
+        Integer capacity = req.getCapacity();
+        if (capacity == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "capacity is required");
+        }
+        if (capacity <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "capacity must be greater than 0");
+        }
         if (isBlank(location)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "location is required");
         }
 
         model.setName(name);
         model.setType(req.getType());
-        model.setCapacity(req.getCapacity());
+        model.setCapacity(capacity);
         model.setLocation(location);
 
         model.setAvailabilityStart(parseTimeOrNull(req.getAvailabilityStart()));

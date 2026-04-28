@@ -238,33 +238,33 @@
   }
 
   .btn-success {
-    background: rgba(16, 185, 129, 0.28);
-    color: #065f46;
-    border: 1px solid rgba(16, 185, 129, 0.6);
-    text-shadow: 0 1px 1px rgba(255, 255, 255, 0.3);
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.92), rgba(34, 197, 94, 0.84));
+    color: #f8fffb;
+    border: 1px solid rgba(16, 185, 129, 0.9);
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.18);
   }
   .btn-success:hover {
-    background: rgba(16, 185, 129, 0.36);
+    filter: brightness(1.06);
   }
 
   .btn-warning {
-    background: rgba(245, 158, 11, 0.28);
-    color: #78350f;
-    border: 1px solid rgba(245, 158, 11, 0.6);
-    text-shadow: 0 1px 1px rgba(255, 255, 255, 0.25);
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.92), rgba(251, 191, 36, 0.84));
+    color: #2a1500;
+    border: 1px solid rgba(245, 158, 11, 0.9);
+    text-shadow: none;
   }
   .btn-warning:hover {
-    background: rgba(245, 158, 11, 0.36);
+    filter: brightness(1.05);
   }
 
   .btn-danger {
-    background: rgba(239, 68, 68, 0.28);
-    color: #7f1d1d;
-    border: 1px solid rgba(239, 68, 68, 0.6);
-    text-shadow: 0 1px 1px rgba(255, 255, 255, 0.25);
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.92), rgba(248, 113, 113, 0.84));
+    color: #fff7f7;
+    border: 1px solid rgba(239, 68, 68, 0.9);
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.18);
   }
   .btn-danger:hover {
-    background: rgba(239, 68, 68, 0.36);
+    filter: brightness(1.05);
   }
 
   .btn-outline {
@@ -323,6 +323,41 @@
     -webkit-backdrop-filter: blur(var(--card-blur));
     backdrop-filter: blur(var(--card-blur));
     transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+  }
+
+  .booking-status-pill {
+    @apply inline-flex items-center justify-center rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-[0.22em];
+    min-width: 7.25rem;
+    border-width: 1px;
+    letter-spacing: 0.14em;
+  }
+
+  .booking-status-approved {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.95), rgba(34, 197, 94, 0.82));
+    color: #f6fffb;
+    border-color: rgba(16, 185, 129, 0.85);
+    box-shadow: 0 8px 20px rgba(16, 185, 129, 0.18);
+  }
+
+  .booking-status-pending {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.95), rgba(96, 165, 250, 0.82));
+    color: #f8fbff;
+    border-color: rgba(59, 130, 246, 0.82);
+    box-shadow: 0 8px 20px rgba(59, 130, 246, 0.18);
+  }
+
+  .booking-status-rejected {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.95), rgba(251, 191, 36, 0.82));
+    color: #2b1600;
+    border-color: rgba(245, 158, 11, 0.82);
+    box-shadow: 0 8px 20px rgba(245, 158, 11, 0.16);
+  }
+
+  .booking-status-cancelled {
+    background: linear-gradient(135deg, rgba(100, 116, 139, 0.92), rgba(148, 163, 184, 0.78));
+    color: #f8fafc;
+    border-color: rgba(100, 116, 139, 0.82);
+    box-shadow: 0 8px 20px rgba(100, 116, 139, 0.14);
   }
 }
 
@@ -508,6 +543,31 @@
   html[data-theme='light'] .input:focus {
     border-color: #6C5CE7 !important;
     box-shadow: 0 0 0 4px rgba(108, 92, 231, 0.14) !important;
+  }
+
+  html[data-theme='light'] .btn-success {
+    background: linear-gradient(135deg, #18b87c, #2ed47a) !important;
+    color: #ffffff !important;
+    border-color: rgba(24, 184, 124, 0.95) !important;
+  }
+  html[data-theme='light'] .btn-warning {
+    background: linear-gradient(135deg, #f6a821, #ffd166) !important;
+    color: #3b2200 !important;
+    border-color: rgba(246, 168, 33, 0.95) !important;
+  }
+  html[data-theme='light'] .btn-danger {
+    background: linear-gradient(135deg, #ef5b5b, #ff7d7d) !important;
+    color: #ffffff !important;
+    border-color: rgba(239, 91, 91, 0.95) !important;
+  }
+  html[data-theme='light'] .btn-warning,
+  html[data-theme='light'] .btn-success,
+  html[data-theme='light'] .btn-danger {
+    text-shadow: none !important;
+    box-shadow: 0 8px 20px rgba(108, 92, 231, 0.12);
+  }
+  html[data-theme='light'] .booking-status-pill {
+    box-shadow: 0 10px 24px rgba(108, 92, 231, 0.12);
   }
 
   /* ── Light-mode: admin sidebar overrides ── */

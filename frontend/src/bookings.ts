@@ -563,6 +563,9 @@ function escapeHtml(value: string) {
     .replaceAll("'", '&#39;')
 }
 
+// This runs before submitting a booking. It checks , resourceId,date,startTime and endTime,timeToMinutes().
+
+
 function validateCreate(input: { resourceId: number; date: string; startTime: string; endTime: string }): string | null {
   if (!Number.isFinite(input.resourceId) || input.resourceId <= 0) return 'Please select a valid resource.'
   if (!input.date) return 'Please select a date.'

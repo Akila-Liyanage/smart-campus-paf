@@ -577,7 +577,7 @@ function validateCreate(input: { resourceId: number; date: string; startTime: st
   if (endMin <= startMin) return 'End time must be after start time.'
   return null
 }
-
+// Passes both times to timeToMinutes() — if either is invalid format → "Invalid time format. Please use HH:mm.".
 function timeToMinutes(raw: string): number | null {
   const s = raw.trim()
   const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(s)

@@ -10,6 +10,7 @@ function isAdminAccount(auth: AuthResponse | null) {
   return auth?.role === 'ADMIN' || username === 'admin' || email === 'admin@campus.com'
 }
 
+// Possible states a booking can be in throughout its lifecycle
 type BookingStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
 
 type ResourceResponse = {

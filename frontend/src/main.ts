@@ -36,7 +36,9 @@ type Route =
   | 'technician'
 
 function getHashValue() {
-  return (window.location.hash || '').replace('#', '').trim().toLowerCase()
+  const raw = (window.location.hash || '').replace('#', '').trim()
+  const pathOnly = raw.split('?')[0] || ''
+  return pathOnly.trim().toLowerCase()
 }
 
 function getRouteFromHash(): Route {

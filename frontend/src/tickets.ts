@@ -37,6 +37,12 @@ type TechnicianUser = {
   email: string
 }
 
+type ResourceResponse = {
+  id: number
+  name: string
+  location: string
+}
+
 export function createTicketsPage() {
   return `
     <main class="pt-24">
@@ -78,7 +84,10 @@ export function createTicketsPage() {
 
                   <div class="grid gap-2">
                     <label class="text-sm font-bold text-slate-200" for="tk-location">Resource location</label>
-                    <input id="tk-location" name="resourceLocation" class="input" placeholder="e.g., Engineering Block - Lab 2" required />
+                    <select id="tk-location" name="resourceLocation" class="input" required>
+                      <option value="">Select a resource…</option>
+                      <option value="" disabled>Loading…</option>
+                    </select>
                   </div>
 
                   <div class="grid gap-2">
@@ -174,6 +183,7 @@ export function initTicketsPage() {
   const createError = document.getElementById('ticket-create-error')
   const createSuccess = document.getElementById('ticket-create-success')
   const createSubmit = document.getElementById('ticket-create-submit') as HTMLButtonElement | null
+  const resourceSelect = document.getElementById('tk-location') as HTMLSelectElement | null
 
   const listEl = document.getElementById('tickets-list')
   const emptyEl = document.getElementById('tickets-empty')
@@ -182,7 +192,7 @@ export function initTicketsPage() {
   const filterForm = document.getElementById('tickets-filter-form') as HTMLFormElement | null
   const title = document.getElementById('tickets-title')
 
-  if (!warning || !createForm || !createError || !createSuccess || !createSubmit) return
+  if (!warning || !createForm || !createError || !createSuccess || !createSubmit || !resourceSelect) return
   if (!listEl || !emptyEl || !errorEl || !filterForm || !title) return
 
   title.textContent = admin ? 'All tickets (admin)' : 'My tickets'
@@ -231,6 +241,31 @@ export function initTicketsPage() {
     }
   }
 
+  const loadResources = async () => {
+    // Tickets store a free-text `resourceLocation`, but we want users to pick from ACTIVE resources.
+    // We store a friendly label ("Name • Location") in the ticket.
+    try {
+      const items = await getJson<ResourceResponse[]>('/resources?status=ACTIVE')
+      resourceSelect.innerHTML = `
+        <option value="">Select a resource…</option>
+        ${items
+          .map((r) => {
+            const label = `${r.name} • ${r.location}`
+            return `<option value="${escapeHtml(label)}">${escapeHtml(label)}</option>`
+          })
+          .join('')}
+      `
+      resourceSelect.disabled = !userId
+    } catch {
+      resourceSelect.innerHTML = `<option value="">Failed to load resources</option>`
+      resourceSelect.disabled = true
+      // Keep submit disabled if user can't choose a valid resource.
+      createSubmit.disabled = true
+      createError.textContent = 'Cannot load resources. Please ensure the backend is running and try again.'
+      createError.classList.remove('hidden')
+    }
+  }
+
   const load = async () => {
     clearError()
     emptyEl.classList.add('hidden')
@@ -266,9 +301,12 @@ export function initTicketsPage() {
   if (!userId) {
     showWarning('Please login to raise and view maintenance tickets.')
     createSubmit.disabled = true
+    resourceSelect.disabled = true
   } else {
     clearWarning()
   }
+
+  void loadResources()
 
   filterForm.addEventListener('submit', (e) => {
     e.preventDefault()

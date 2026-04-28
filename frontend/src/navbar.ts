@@ -4,7 +4,9 @@ import { applyTheme, getTheme, toggleTheme } from './theme'
 const logoUrl = new URL('./assets/Nextlevel.website logo design.png', import.meta.url).href
 
 function getActiveHash() {
-  return (window.location.hash || '').replace('#', '').trim().toLowerCase() || 'home'
+  const raw = (window.location.hash || '').replace('#', '').trim()
+  const pathOnly = raw.split('?')[0] || ''
+  return pathOnly.trim().toLowerCase() || 'home'
 }
 
 function isActive(current: string, route: string) {

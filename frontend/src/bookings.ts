@@ -563,6 +563,9 @@ function escapeHtml(value: string) {
     .replaceAll("'", '&#39;')
 }
 
+// This runs before submitting a booking. It checks , resourceId,date,startTime and endTime,timeToMinutes().
+
+
 function validateCreate(input: { resourceId: number; date: string; startTime: string; endTime: string }): string | null {
   if (!Number.isFinite(input.resourceId) || input.resourceId <= 0) return 'Please select a valid resource.'
   if (!input.date) return 'Please select a date.'
@@ -574,7 +577,7 @@ function validateCreate(input: { resourceId: number; date: string; startTime: st
   if (endMin <= startMin) return 'End time must be after start time.'
   return null
 }
-
+// Passes both times to timeToMinutes() — if either is invalid format → "Invalid time format. Please use HH:mm.".
 function timeToMinutes(raw: string): number | null {
   const s = raw.trim()
   const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(s)

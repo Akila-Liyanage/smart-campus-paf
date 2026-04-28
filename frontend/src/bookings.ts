@@ -587,6 +587,7 @@ function timeToMinutes(raw: string): number | null {
   return hh * 60 + mm
 }
 
+// Network error handling
 function humanizeNetworkError(msg: string) {
   const lowered = msg.toLowerCase()
   if (lowered.includes('failed to fetch') || lowered.includes('networkerror') || lowered.includes('network error')) {

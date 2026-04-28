@@ -3,7 +3,7 @@ import { getJson, loadAuth, patchJson, postJson, type AuthResponse } from './api
 type BookingsPageOptions = {
   hideRequestForm?: boolean
 }
-
+// Checks if the logged-in user is an admin based on role, username, or email
 function isAdminAccount(auth: AuthResponse | null) {
   const username = (auth?.username || '').trim().toLowerCase()
   const email = (auth?.email || '').trim().toLowerCase()

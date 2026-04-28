@@ -535,14 +535,14 @@ function wireBookingActions(
 function statusBadge(status: BookingStatus) {
   const cls =
     status === 'APPROVED'
-      ? 'bg-emerald-500/20 text-emerald-100 border-emerald-500/35'
+      ? 'booking-status-approved'
       : status === 'PENDING'
-        ? 'bg-sky-500/25 text-sky-100 border-sky-500/40'
+        ? 'booking-status-pending'
         : status === 'REJECTED'
-          ? 'bg-amber-500/20 text-amber-100 border-amber-500/35'
-          : 'bg-slate-500/20 text-slate-100 border-slate-500/35'
+          ? 'booking-status-rejected'
+          : 'booking-status-cancelled'
 
-  return `<span class="inline-flex items-center rounded-full border px-3 py-1 text-xs font-black ${cls}">${status}</span>`
+  return `<span class="booking-status-pill ${cls}">${escapeHtml(status)}</span>`
 }
 
 function meta(k: string, v: string) {

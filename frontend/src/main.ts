@@ -1,7 +1,7 @@
 import './style.css'
 import { createNavbar, initNavbar } from './navbar'
 import { loadAuth } from './api'
-import { createHomePage } from './home'
+import { createHomePage, initHomePage } from './home'
 import { createFooter } from './footer'
 import { initTheme } from './theme'
 import { createLoginPage, initLoginPage } from './login'
@@ -36,7 +36,9 @@ type Route =
   | 'technician'
 
 function getHashValue() {
-  return (window.location.hash || '').replace('#', '').trim().toLowerCase()
+  const raw = (window.location.hash || '').replace('#', '').trim()
+  const pathOnly = raw.split('?')[0] || ''
+  return pathOnly.trim().toLowerCase()
 }
 
 function getRouteFromHash(): Route {
@@ -71,6 +73,7 @@ function getPageHtml(route: Route) {
 }
 
 function initPage(route: Route) {
+  if (route === 'home' || route === 'dashboard') initHomePage()
   if (route === 'login') initLoginPage()
   if (route === 'register') initRegisterPage()
   if (route === 'resources') initResourcesPage()
@@ -84,12 +87,20 @@ function initPage(route: Route) {
 function guardRoute(route: Route): Route {
   const auth = loadAuth()
   if (route === 'resources' && auth?.role === 'TECHNICIAN') return 'technician'
+  if (route === 'tickets' && auth?.role === 'TECHNICIAN') return 'technician'
+  if (route === 'bookings' && auth?.role === 'TECHNICIAN') return 'technician'
   return route
 }
 
 function render() {
   const route = guardRoute(getRouteFromHash())
   const hashValue = getHashValue()
+
+  const staleModal = document.getElementById('booking-create-modal')
+  if (staleModal && staleModal.parentElement === document.body) {
+    staleModal.remove()
+  }
+
   app.innerHTML = `
     ${createNavbar()}
     ${getPageHtml(route)}

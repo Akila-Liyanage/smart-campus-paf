@@ -37,6 +37,12 @@ type TechnicianUser = {
   email: string
 }
 
+type ResourceResponse = {
+  id: number
+  name: string
+  location: string
+}
+
 export function createTicketsPage() {
   return `
     <main class="pt-24">
@@ -78,7 +84,10 @@ export function createTicketsPage() {
 
                   <div class="grid gap-2">
                     <label class="text-sm font-bold text-slate-200" for="tk-location">Resource location</label>
-                    <input id="tk-location" name="resourceLocation" class="input" placeholder="e.g., Engineering Block - Lab 2" required />
+                    <select id="tk-location" name="resourceLocation" class="input" required>
+                      <option value="">Select a resource…</option>
+                      <option value="" disabled>Loading…</option>
+                    </select>
                   </div>
 
                   <div class="grid gap-2">
@@ -87,10 +96,13 @@ export function createTicketsPage() {
                       id="tk-contact"
                       name="contactNumber"
                       class="input"
-                      type="tel"
-                      inputmode="tel"
+                      type="text"
+                      inputmode="numeric"
+                      pattern="[0-9]{10}"
+                      minlength="10"
+                      maxlength="10"
                       autocomplete="tel"
-                      placeholder="e.g., 0771234567 or +94771234567"
+                      placeholder="e.g., 0771234567"
                       required
                     />
                   </div>
@@ -121,7 +133,7 @@ export function createTicketsPage() {
                     <div id="tickets-title" class="text-sm font-black text-white">My tickets</div>
                     <div class="mt-1 text-sm text-slate-300">Track status and admin replies</div>
                   </div>
-                  <button id="tickets-refresh" class="btn btn-outline">Refresh</button>
+                  <button id="tickets-refresh" class="btn btn-outline" type="button">Refresh</button>
                 </div>
 
                 <form id="tickets-filter-form" class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -171,6 +183,7 @@ export function initTicketsPage() {
   const createError = document.getElementById('ticket-create-error')
   const createSuccess = document.getElementById('ticket-create-success')
   const createSubmit = document.getElementById('ticket-create-submit') as HTMLButtonElement | null
+  const resourceSelect = document.getElementById('tk-location') as HTMLSelectElement | null
 
   const listEl = document.getElementById('tickets-list')
   const emptyEl = document.getElementById('tickets-empty')
@@ -179,7 +192,7 @@ export function initTicketsPage() {
   const filterForm = document.getElementById('tickets-filter-form') as HTMLFormElement | null
   const title = document.getElementById('tickets-title')
 
-  if (!warning || !createForm || !createError || !createSuccess || !createSubmit) return
+  if (!warning || !createForm || !createError || !createSuccess || !createSubmit || !resourceSelect) return
   if (!listEl || !emptyEl || !errorEl || !filterForm || !title) return
 
   title.textContent = admin ? 'All tickets (admin)' : 'My tickets'
@@ -228,6 +241,31 @@ export function initTicketsPage() {
     }
   }
 
+  const loadResources = async () => {
+    // Tickets store a free-text `resourceLocation`, but we want users to pick from ACTIVE resources.
+    // We store a friendly label ("Name • Location") in the ticket.
+    try {
+      const items = await getJson<ResourceResponse[]>('/resources?status=ACTIVE')
+      resourceSelect.innerHTML = `
+        <option value="">Select a resource…</option>
+        ${items
+          .map((r) => {
+            const label = `${r.name} • ${r.location}`
+            return `<option value="${escapeHtml(label)}">${escapeHtml(label)}</option>`
+          })
+          .join('')}
+      `
+      resourceSelect.disabled = !userId
+    } catch {
+      resourceSelect.innerHTML = `<option value="">Failed to load resources</option>`
+      resourceSelect.disabled = true
+      // Keep submit disabled if user can't choose a valid resource.
+      createSubmit.disabled = true
+      createError.textContent = 'Cannot load resources. Please ensure the backend is running and try again.'
+      createError.classList.remove('hidden')
+    }
+  }
+
   const load = async () => {
     clearError()
     emptyEl.classList.add('hidden')
@@ -263,16 +301,32 @@ export function initTicketsPage() {
   if (!userId) {
     showWarning('Please login to raise and view maintenance tickets.')
     createSubmit.disabled = true
+    resourceSelect.disabled = true
   } else {
     clearWarning()
   }
+
+  void loadResources()
 
   filterForm.addEventListener('submit', (e) => {
     e.preventDefault()
     void load()
   })
 
+  // In embedded admin tabs, form submit can be finicky depending on surrounding markup.
+  // Always reload when a filter changes.
+  filterForm.addEventListener('change', () => {
+    void load()
+  })
+
   refreshBtn?.addEventListener('click', () => void load())
+
+  const contactInput = document.getElementById('tk-contact') as HTMLInputElement | null
+  contactInput?.addEventListener('input', () => {
+    // Keep only digits, max 10 characters.
+    const digits = String(contactInput.value || '').replace(/\D/g, '').slice(0, 10)
+    if (contactInput.value !== digits) contactInput.value = digits
+  })
 
   createForm.addEventListener('submit', async (e) => {
     e.preventDefault()
@@ -300,7 +354,7 @@ export function initTicketsPage() {
     }
 
     if (!isValidPhone(contactNumberRaw)) {
-      createError.textContent = 'Please enter a valid contact number (9–15 digits).'
+      createError.textContent = 'Please enter a valid contact number (10 digits).'
       createError.classList.remove('hidden')
       return
     }
@@ -335,15 +389,12 @@ export function initTicketsPage() {
 }
 
 function normalizePhone(raw: string) {
-  const trimmed = (raw || '').trim()
-  const hasPlus = trimmed.startsWith('+')
-  const digitsOnly = trimmed.replace(/\D/g, '')
-  return hasPlus ? `+${digitsOnly}` : digitsOnly
+  return String(raw || '').replace(/\D/g, '')
 }
 
 function isValidPhone(raw: string) {
   const digits = String(raw || '').replace(/\D/g, '')
-  return digits.length >= 9 && digits.length <= 15
+  return digits.length === 10
 }
 
 function renderTicketCard(t: MaintenanceTicketResponse, admin: boolean, technicians: TechnicianUser[] = []) {

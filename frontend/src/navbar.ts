@@ -4,7 +4,9 @@ import { applyTheme, getTheme, toggleTheme } from './theme'
 const logoUrl = new URL('./assets/Nextlevel.website logo design.png', import.meta.url).href
 
 function getActiveHash() {
-  return (window.location.hash || '').replace('#', '').trim().toLowerCase() || 'home'
+  const raw = (window.location.hash || '').replace('#', '').trim()
+  const pathOnly = raw.split('?')[0] || ''
+  return pathOnly.trim().toLowerCase() || 'home'
 }
 
 function isActive(current: string, route: string) {
@@ -91,9 +93,9 @@ export function createNavbar() {
 
             <nav class="hidden md:flex items-center gap-2">
               ${navLink(current, 'dashboard', 'Dashboard')}
-              ${auth?.role === 'TECHNICIAN' ? '' : navLink(current, 'resources', 'Resources')}
-              ${navLink(current, 'bookings', 'Bookings')}
-              ${navLink(current, 'tickets', 'Tickets')}
+              ${auth?.role === 'TECHNICIAN' ? navLink(current, 'technician', 'Technician') : navLink(current, 'resources', 'Resources')}
+              ${auth?.role === 'TECHNICIAN' ? '' : navLink(current, 'bookings', 'Bookings')}
+              ${auth?.role === 'TECHNICIAN' ? '' : navLink(current, 'tickets', 'Tickets')}
             </nav>
 
             <div class="flex items-center gap-2 sm:gap-3">
@@ -147,9 +149,9 @@ export function createNavbar() {
           <div id="nav-menu" class="md:hidden hidden px-4 py-3 sm:px-6" style="border-top: 1px solid var(--border);">
             <div class="grid gap-2 text-sm font-semibold" style="color: var(--muted);">
               ${navLink(current, 'dashboard', 'Dashboard')}
-              ${auth?.role === 'TECHNICIAN' ? '' : navLink(current, 'resources', 'Resources')}
-              ${navLink(current, 'bookings', 'Bookings')}
-              ${navLink(current, 'tickets', 'Tickets')}
+              ${auth?.role === 'TECHNICIAN' ? navLink(current, 'technician', 'Technician') : navLink(current, 'resources', 'Resources')}
+              ${auth?.role === 'TECHNICIAN' ? '' : navLink(current, 'bookings', 'Bookings')}
+              ${auth?.role === 'TECHNICIAN' ? '' : navLink(current, 'tickets', 'Tickets')}
               ${
                 isAuthed
                   ? `

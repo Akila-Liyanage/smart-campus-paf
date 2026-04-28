@@ -1,6 +1,7 @@
-import { postJson, saveAuth, type AuthResponse } from './api'
+import { getApiBase, postJson, saveAuth, type AuthResponse } from './api'
 import { isAdminUser } from './admin'
 
+const campusLogoUrl = new URL('./assets/campuslogo.png', import.meta.url).href
 export function createLoginPage() {
   return `
     <main class="pt-24">
@@ -32,6 +33,11 @@ export function createLoginPage() {
 
             <div class="rounded-[2.5rem] glass shadow-soft overflow-hidden">
               <div class="p-8 sm:p-10">
+                <div class="flex items-center justify-center">
+                  <div class="inline-flex items-center justify-center rounded-2xl px-4 py-3" style="background: color-mix(in srgb, var(--text) 6%, transparent); border: 1px solid var(--border);">
+                    <img src="${campusLogoUrl}" alt="Campus logo" class="h-10 w-auto object-contain" />
+                  </div>
+                </div>
                 <div class="inline-flex items-center gap-2 rounded-full bg-indigo-600 px-3 py-1 text-xs font-black uppercase tracking-widest text-white">Login</div>
                 <div class="mt-2 text-sm text-slate-300">Use your username or email</div>
 
@@ -63,6 +69,8 @@ export function createLoginPage() {
                   <div id="login-success" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800"></div>
 
                   <button id="login-submit" class="btn btn-primary w-full mt-2" type="submit">Login</button>
+
+                  <button id="google-login" class="btn btn-outline w-full" type="button">Continue with Google</button>
 
                   <div class="text-sm text-slate-600">
                     Don’t have an account?
@@ -100,6 +108,7 @@ export function initLoginPage() {
   const errorEl = document.getElementById('login-error')
   const successEl = document.getElementById('login-success')
   const submitBtn = document.getElementById('login-submit') as HTMLButtonElement | null
+  const googleBtn = document.getElementById('google-login') as HTMLButtonElement | null
   const usernameOrEmailInput = document.getElementById('usernameOrEmail') as HTMLInputElement | null
 
   if (!form || !errorEl || !successEl || !submitBtn) return
@@ -132,6 +141,42 @@ export function initLoginPage() {
     successEl.textContent = message
     successEl.classList.remove('hidden')
   }
+
+  // OAuth redirect handling: backend redirects to #login?oauth=google&payload=... or &error=...
+  try {
+    const rawHash = window.location.hash || ''
+    const [path, query] = rawHash.split('?')
+    if ((path || '').toLowerCase() === '#login' && query) {
+      const params = new URLSearchParams(query)
+      const oauthError = params.get('error')
+      const payload = params.get('payload')
+
+      if (oauthError) {
+        showError(oauthError)
+      } else if (payload) {
+        const json = decodeBase64Url(payload)
+        const auth = JSON.parse(json) as AuthResponse
+        saveAuth(auth)
+        showSuccess(auth.message || 'Login successful')
+        setTimeout(() => {
+          if (auth.role === 'TECHNICIAN') {
+            window.location.hash = '#technician'
+          } else if (auth.role === 'ADMIN' || isAdminUser(auth, auth.email || auth.username || '')) {
+            window.location.hash = '#admin'
+          } else {
+            window.location.hash = '#home'
+          }
+        }, 300)
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  googleBtn?.addEventListener('click', () => {
+    const base = getApiBase()
+    window.location.href = `${base}/oauth2/authorization/google`
+  })
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault()
@@ -170,4 +215,12 @@ export function initLoginPage() {
       submitBtn.textContent = 'Login'
     }
   })
+}
+
+function decodeBase64Url(input: string) {
+  let v = String(input || '')
+  v = v.replace(/-/g, '+').replace(/_/g, '/')
+  const pad = v.length % 4
+  if (pad) v += '='.repeat(4 - pad)
+  return atob(v)
 }

@@ -33,7 +33,7 @@ export function createFooter() {
         </div>
 
         <div class="mt-12 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-white/10 pt-8">
-          <div class="text-xs text-slate-400">© 2026 Campus Student Helper. All rights reserved.</div>
+          <div class="text-xs text-slate-400">© 2026 SLIIT Student. All rights reserved.</div>
           <div class="flex items-center gap-4 text-xs text-slate-400">
             <span class="inline-flex items-center gap-2">
               <span class="h-2 w-2 rounded-full bg-emerald-500"></span>

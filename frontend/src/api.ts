@@ -7,7 +7,7 @@ export type AuthResponse = {
   role?: 'USER' | 'TECHNICIAN' | 'ADMIN'
 }
 
-function getApiBase() {
+export function getApiBase() {
   const base = import.meta.env.VITE_API_BASE as string | undefined
   return (base && base.trim()) || 'http://localhost:8080'
 }

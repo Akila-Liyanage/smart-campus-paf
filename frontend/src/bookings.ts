@@ -13,6 +13,8 @@ function isAdminAccount(auth: AuthResponse | null) {
 // Possible states a booking can be in throughout its lifecycle
 type BookingStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
 
+
+// Shape of a resource object returned from the backend API
 type ResourceResponse = {
   id: number
   name: string

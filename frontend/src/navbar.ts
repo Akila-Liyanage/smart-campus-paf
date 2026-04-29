@@ -1,3 +1,8 @@
+// Notification module - developed by Gayanuka
+// v1.5 - Added real-time notification polling
+// v1.6 - Fixed unread count badge display bug
+// TODO: Add push notification support - Gayanuka
+// v1.7 - Notification dropdown UI improved
 import { clearAuth, getJson, loadAuth, patchJson } from './api'
 import { applyTheme, getTheme, toggleTheme } from './theme'
 

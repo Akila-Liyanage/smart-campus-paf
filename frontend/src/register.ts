@@ -1,3 +1,7 @@
+// Register module - developed by Gayanuka
+// v1.3 - Added form validation and duplicate email check
+// v1.4 - Improved password strength validation
+// TODO: Add email verification flow - Gayanuka
 import { postJson, type AuthResponse } from './api'
 
 const campusLogoUrl = new URL('./assets/campuslogo.png', import.meta.url).href

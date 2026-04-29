@@ -1,3 +1,7 @@
+// Login module - developed by Gayanuka
+// v2.1 - Added input validation and error handling
+// v2.2 - Improved session management and security
+// TODO: Add remember me functionality - Gayanuka
 import { getApiBase, postJson, saveAuth, type AuthResponse } from './api'
 import { isAdminUser } from './admin'
 

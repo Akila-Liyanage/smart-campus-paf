@@ -2,6 +2,7 @@
 // v1.3 - Added form validation and duplicate email check
 // v1.4 - Improved password strength validation
 // TODO: Add email verification flow - Gayanuka
+// v1.5 - Added confirm password match validation
 import { postJson, type AuthResponse } from './api'
 
 const campusLogoUrl = new URL('./assets/campuslogo.png', import.meta.url).href
